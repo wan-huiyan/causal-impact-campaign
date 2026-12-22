@@ -133,8 +133,6 @@ The skill generates a **single self-contained HTML file** the client opens in th
 - Compare methods side-by-side with CI error bars
 - Drill into effect decomposition (Conversion Rate, Transactions, AOV)
 
-![Interactive explorer](docs/demo-interactive.png)
-
 </details>
 
 <details>

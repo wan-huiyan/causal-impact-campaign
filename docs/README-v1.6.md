@@ -132,8 +132,6 @@ The skill generates a **single self-contained HTML file** the client opens in th
 
 The client explores robustness themselves rather than trusting a static summary. When they toggle between 12 model specifications and see the uplift stay positive across all of them, that's more convincing than any single p-value.
 
-![Interactive explorer — model specification selector with live-updating metrics and Plotly.js counterfactual chart](docs/demo-interactive.png)
-
 ## Specification Curve Analysis (SCA)
 
 For publication-quality robustness evidence, the skill runs a **440-spec SCA** that exhaustively tests all analytical "forking paths" — not just model choices but feature engineering choices too.
