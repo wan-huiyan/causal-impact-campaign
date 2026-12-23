@@ -1,0 +1,7 @@
+numpy==2.4.6
+pandas==2.2.3
+# for --bsts
+tfcausalimpact==0.0.19
+tensorflow==2.22.1
+tensorflow-probability==0.25.0
+tf-keras==2.22.0

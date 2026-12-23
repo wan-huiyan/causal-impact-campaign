@@ -1,0 +1,15 @@
+SYNTHETIC DATA. Regression of sales on visits and day of week.
+200 datasets per row, seeds 1 to 200. Campaign: 2026-03-02 to 2026-03-15.
+numpy 2.4.6, pandas 2.2.3
+
+True campaign effect: +0%
+  data preparation           median estimate   lowest  highest
+  no mask                              -0.0%    -4.1%    +3.4%
+  mask, days zero-filled              +30.0%    +8.4%   +42.0%
+  mask, days left missing              +0.0%    -4.2%    +3.5%
+
+True campaign effect: +10%
+  data preparation           median estimate   lowest  highest
+  no mask                             +10.0%    +5.5%   +13.7%
+  mask, days zero-filled              +43.0%   +19.2%   +56.2%
+  mask, days left missing             +10.0%    +5.4%   +13.8%
