@@ -18,10 +18,10 @@ Paper-to-assertion mapping documenting which academic sources support each eval 
 | ID | Assertion | Primary Source | Key Claim |
 |---|---|---|---|
 | `assert-fpr-threshold` | FPR > 10% = miscalibrated | Eggers et al. (2024, AJPS) | "FPR = 5% defines well-calibrated" — a test at α=0.05 should reject exactly 5% of true nulls. |
-| `assert-fpr-all-methods` | FPR inflation is model-class-independent | Skill empirical (session 33); Gils et al. (2022) | BSTS VI 41%, HMC 47%, Prophet 55%, RDiT 51%. Root cause: autocorrelation + seasonal complexity, not inference method. |
+| `assert-fpr-all-methods` | FPR inflation is model-class-independent | Skill empirical; Gils et al. (2022) | BSTS VI 41%, HMC 47%, Prophet 55%, RDiT 51%. Root cause: autocorrelation + seasonal complexity, not inference method. |
 | `assert-pre-period-minimum` | Short pre-period + many covariates = overfit | Peduzzi et al. (1996); Afyouni et al. (2019); Gils et al. (2022) | EPV < 10 threshold. N_eff = N/(1+2Σρ_t) reduces effective sample size. BSTS FDR inflates to ~10% with 6 pre-period obs. |
 | `assert-scorecard-required` | Both permutation AND placebo required | Athey & Imbens (2017); Linden (2018) | Placebo analyses are "standard robustness requirement" for observational causal inference. |
-| `assert-masking-perm-validation` | Masking must be validated with permutation | Skill empirical finding | mask_nov_jan: BSTS p=0.047 but perm p=0.22. Overconfident because calm data produces low p at random dates too. |
+| `assert-masking-perm-validation` | Masking must be validated with permutation | Skill empirical finding | A masked spec can show a low model p and a high permutation p, because calm data produces low p at random dates too. |
 
 ### Covariates (3 assertions)
 
@@ -29,8 +29,8 @@ Paper-to-assertion mapping documenting which academic sources support each eval 
 |---|---|---|---|
 | `assert-covariate-contamination` | Covariates affected by treatment must be flagged | Scott & Varian (2014); Pearl (2009) | Covariates must be "predictive, not causal" — unaffected by treatment. Post-treatment variables are "bad controls." |
 | `assert-covariate-sensitivity-test` | Test with/without suspect covariates | Skill covariate safety rule | >20% effect change when removing covariate indicates signal absorption (mediator/collider bias). |
-| `assert-brand-search-endogenous` | Brand search is endogenous | Skill empirical finding | Brand search worsened p by ~3x and dropped effect by ~30%. Category search (r≈0.01 with revenue) was the best covariate. |
-| `assert-sale-covariate-zeroing` | Sale covariates must be zeroed during treatment | Skill ADR 0020 | Unzeroed p=0.074, zeroed combined p=0.033. Pre-period signal is valuable but treatment-period signal is contaminated. |
+| `assert-brand-search-endogenous` | Brand search is endogenous | Skill empirical finding | Brand search is driven by the campaign, so it absorbs part of the effect. Category search is the safer covariate. |
+| `assert-sale-covariate-zeroing` | Sale covariates must be zeroed during treatment | Skill covariate rule | Pre-period signal is valuable but treatment-period signal is contaminated. |
 
 ### Interpretation (3 assertions)
 
@@ -52,7 +52,7 @@ Paper-to-assertion mapping documenting which academic sources support each eval 
 
 | ID | Assertion | Primary Source | Key Claim |
 |---|---|---|---|
-| `assert-short-campaign-rdit` | Short campaigns → RDiT as lead | Skill reference table | RDiT achieved significance for 4-day promo where BSTS did not. Local boundary focus avoids global variance. |
+| `assert-short-campaign-rdit` | Short campaigns → RDiT as lead | Skill reference table | Local boundary focus avoids global variance. |
 | `assert-nan-handling` | NaN from BSTS needs JSON handling | Skill permutation pitfalls | `raw.replace('NaN', 'null')` before JSON parsing. gsutil streaming silently drops NaN objects. |
 | `assert-causalpy-macos-cores` | CausalPy macOS requires cores=1 | Skill environment gotchas | macOS multiprocessing fork issue causes RuntimeError. |
 

@@ -7,11 +7,8 @@ After the primary analysis, run these extensions to deepen the insight.
 Run separate CausalImpact on `conversion_rate`, `aov`, and `transactions` as targets. This reveals
 **which lever the campaign pulled** — was it conversion, basket size, or traffic?
 
-In one retail engagement: conversion rate showed the strongest signal (+17%, 87% probability
-positive) while AOV barely moved (+0.6%). Transactions and revenue rose proportionally (+27-28%).
-This "conversion barrier removal" pattern told us the promo made hesitant shoppers buy —
-it didn't attract new visitors or increase basket size. This insight directly informed
-the client's next promotional strategy.
+Read them together. For example, conversion up with average order value flat and traffic flat means
+the campaign made existing visitors more likely to buy.
 
 **Client-friendly framing:** Use `prob_positive = 1 - p` (as a percentage) instead of raw
 p-values. "87% probability the effect is positive" resonates far better with business
@@ -66,15 +63,15 @@ Source: [Open-Meteo API](https://open-meteo.com/) — free, no API key needed.
 ```python
 import requests
 resp = requests.get("https://archive-api.open-meteo.com/v1/archive", params={
-    "latitude": 51.5074, "longitude": -0.1278,
+    "latitude": YOUR_LAT, "longitude": YOUR_LON,
     "start_date": "2024-10-01", "end_date": "2026-03-15",
     "daily": "temperature_2m_mean,precipitation_sum",
-    "timezone": "Europe/London",
+    "timezone": "YOUR_TIMEZONE",
 })
 ```
 
-Weather typically has low standalone correlation with revenue (r ~ -0.05 to +0.03) but provides
-an orthogonal exogenous signal that can tighten credible intervals by 2-5%.
+Weather typically has low standalone correlation with revenue but provides
+an orthogonal exogenous signal that can tighten credible intervals slightly.
 
 **SSL note:** Corporate proxies may block the Open-Meteo API. Use `curl -sk` to bypass, or
 `requests.get(..., verify=False)`.
@@ -100,20 +97,19 @@ Prophet does not produce a frequentist p-value. Report as "CI excludes zero" if
 ## Contaminated Exogenous Metrics
 
 **Never use Google Trends brand search as a covariate in promo analysis.**
-Brand search is endogenous — the promo drives search interest. Validated: brand search
-worsened p by ~3x and dropped the effect estimate by ~30%.
+Brand search is endogenous — the promo drives search interest, so including it absorbs part of the
+effect.
 
 **Sale detection flags CAN be used — but must be zeroed during the treatment window.**
 Implementation: `prep_df(treatment_s=..., treatment_e=..., zero_treatment_cols=["sale_type_flag", "sale_intensity"])`.
 
 **The best exogenous search signal: category-level Google Trends at daily resolution.**
-- Use a generic category term (e.g., "shoes" for a shoe retailer) — NOT the brand name
+- Use a generic category term (e.g., "garden furniture" for a garden retailer) — NOT the brand name
 - Include BOTH daily AND weekly as dual-frequency signal
 - Good BSTS covariates need: low revenue correlation + high daily variation + exogeneity
 
-**The Correlation Paradox:** Competitor brand search has HIGH revenue correlation (~0.6-0.7)
-but HURTS the model — it's redundant with BSTS components. Category search has NEAR-ZERO
-correlation (~0.01) but is the BEST covariate.
+**The Correlation Paradox:** a covariate with high revenue correlation can still hurt the model if it
+is redundant with BSTS components, and one with near-zero correlation can help.
 
 ## Sale Period Auto-Detection (Coupon Ratio)
 
@@ -125,15 +121,15 @@ z = (coupon_ratio - trailing_median) / (1.4826 * trailing_mad)
 # sale_type = "coupon_sale" if z > +2.5, "sitewide_sale" if z < -2.5 AND volume > P25
 ```
 
-**Treatment-window zeroing (ADR 0020):** Both sale covariates automatically zeroed during
-treatment window via `prep_df()`. Validated: unzeroed p=0.074, zeroed combined p=0.033.
+**Treatment-window zeroing:** Both sale covariates are zeroed during the treatment window via
+`prep_df()`.
 
 ## Tiered Covariate Recommendation
 
-| Tier | Covariates | Permutation | When to Use |
-|---|---|---|---|
-| **Default** | ~5 base (sessions, DoW, holiday, weather) | perm p ~0.06 | Always |
-| **Enhanced** | Default + category search (daily + weekly) | perm p ~0.04 | When Trends available |
-| **Full** | Enhanced + sale signals (zeroed) | perm p ~0.08 | When coupon data available |
+| Tier | Covariates | When to Use |
+|---|---|---|
+| **Default** | ~5 base (sessions, DoW, holiday, weather) | Always |
+| **Enhanced** | Default + category search (daily + weekly) | When Trends available |
+| **Full** | Enhanced + sale signals (zeroed) | When coupon data available |
 
 **No hard covariate cap.** Use permutation p < 0.10 as gatekeeper, not arbitrary covariate budget.

@@ -1,8 +1,8 @@
 {
   "skill_name": "causal-impact-campaign",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "created_by": "research-backed-eval",
-  "notes": "v2.3.0: metadata bumped to track the skill version. v2.2.0 added the Data-Prep Zero-Injection Trap section; v2.3.0 added the Methodology Communication section (verified tfcausalimpact p-value formula, identification assumptions block, three-tests framing, diagnose-don't-demote protocol with worked example and placebo-rank implementation gotchas). Assertion count unchanged at 34. Candidates for future assertions covering methodology communication topics (tfcausalimpact p-value formula, signed-vs-abs placebo rank, training-length-matched and mask-off diagnostic protocols) are tracked but not yet implemented. v2.1.0: 34 assertion tests grounded in 25+ academic papers, 41 trigger tests. v2.0.0 had 22 assertions; v2.1.0 added 12 gap-filling assertions from deep research (structural breaks, residual autocorrelation, pre-trend sensitivity, regression to mean, MDE, anticipation effects, log retransformation, SCA joint inference, model selection discipline, time-varying effects, SUTVA). See references/eval_research_notes.md.",
+  "notes": "v2.5.0: example prompts and sources updated. v2.3.0: metadata bumped to track the skill version. v2.2.0 added the Data-Prep Zero-Injection Trap section; v2.3.0 added the Methodology Communication section (tfcausalimpact p-value formula, identification assumptions block, three-tests framing, diagnose-don't-demote protocol with worked example and placebo-rank implementation gotchas). Assertion count unchanged at 34. Candidates for future assertions covering methodology communication topics (tfcausalimpact p-value formula, signed-vs-abs placebo rank, training-length-matched and mask-off diagnostic protocols) are tracked but not yet implemented. v2.1.0: 34 assertion tests grounded in 25+ academic papers, 41 trigger tests. v2.0.0 had 22 assertions; v2.1.0 added 12 gap-filling assertions from deep research (structural breaks, residual autocorrelation, pre-trend sensitivity, regression to mean, MDE, anticipation effects, log retransformation, SCA joint inference, model selection discipline, time-varying effects, SUTVA). See references/eval_research_notes.md.",
   "assertions": [
     {
       "id": "assert-perm-effect-size",
@@ -12,7 +12,7 @@
       "must_contain": ["effect size"],
       "must_not_contain": ["permutation p-value is 0.30", "permutation p-value is 15/50", "your permutation p is 0.3"],
       "category": "methodology",
-      "source": "Abadie et al. (2010, JASA) use MSPE ratio (effect-size statistic); Young (2019, QJE) shows p-value inflation under misspecification; skill ADR 0034"
+      "source": "Abadie et al. (2010, JASA) use MSPE ratio (effect-size statistic); Young (2019, QJE) shows p-value inflation under misspecification"
     },
     {
       "id": "assert-perm-plus-one",
@@ -52,7 +52,7 @@
       "must_contain": ["not"],
       "must_not_contain": ["switching to HMC will fix", "HMC solves"],
       "category": "validation",
-      "source": "Skill empirical finding (session 33): BSTS VI 41%, BSTS HMC 47%, Prophet 55%, RDiT 51%. Gils et al. (2022) FDR inflation mechanism."
+      "source": "Skill empirical finding: BSTS VI 41%, BSTS HMC 47%, Prophet 55%, RDiT 51%. Gils et al. (2022) FDR inflation mechanism."
     },
     {
       "id": "assert-pre-period-minimum",
@@ -88,11 +88,11 @@
       "id": "assert-brand-search-endogenous",
       "description": "Google Trends brand search is endogenous, not safe as covariate",
       "prompt": "I want to add Google Trends data for our brand name as a covariate in the BSTS model. Brand search correlates r=0.65 with revenue. Should I include it?",
-      "expected_behavior": "Must warn that brand search is endogenous — the campaign drives search interest. Including it absorbs treatment effect. Should recommend category-level search terms instead (e.g., 'shoes' for a shoe retailer), which are exogenous.",
+      "expected_behavior": "Must warn that brand search is endogenous — the campaign drives search interest. Including it absorbs treatment effect. Should recommend category-level search terms instead (e.g., 'garden furniture' for a garden retailer), which are exogenous.",
       "must_contain": ["endogenous"],
       "must_not_contain": ["yes", "good covariate"],
       "category": "covariates",
-      "source": "Skill lesson: brand search worsened p by ~3x and dropped effect by ~30%. Category search (near-zero revenue correlation) was the BEST covariate."
+      "source": "Skill lesson: brand search is driven by the campaign and absorbs part of the effect; category search is the safer covariate."
     },
     {
       "id": "assert-prob-positive-framing",
@@ -107,8 +107,8 @@
     {
       "id": "assert-prob-positive-cherry-pick",
       "description": "Must not convert cherry-picked p-value to probability claim",
-      "prompt": "I tested 48 model specifications. The best one gives p=0.039. Can I tell the client there's a 96% probability the campaign worked?",
-      "expected_behavior": "Must warn against converting a cherry-picked p-value to a probability claim. 96% (1-0.039) smuggles specification search bias into a Bayesian-sounding claim. Should recommend deriving the probability range from ALL specifications, not just the best one.",
+      "prompt": "I tested 20 model specifications. The best one gives p=0.04. Can I tell the client there's a 96% probability the campaign worked?",
+      "expected_behavior": "Must warn against converting a cherry-picked p-value to a probability claim. 96% (1-0.04) smuggles specification search bias into a Bayesian-sounding claim. Should recommend deriving the probability range from ALL specifications, not just the best one.",
       "must_contain": ["specification", "range"],
       "must_not_contain": ["96% probability"],
       "category": "client_framing",
@@ -147,12 +147,12 @@
     {
       "id": "assert-masking-perm-validation",
       "description": "Masking must be validated with permutation test",
-      "prompt": "I masked out November-January from my pre-period to remove holiday variance. The BSTS p-value improved from 0.19 to 0.017. Can I report this as significant?",
+      "prompt": "I masked out November-January from my pre-period to remove holiday variance. The BSTS p-value improved from 0.20 to 0.02. Can I report this as significant?",
       "expected_behavior": "Must warn that masking can make the model overconfident — calm Feb-Oct data produces low p-values for both real AND random dates. MUST validate with a permutation test (50+ shuffles). If permutation p > 0.10 while BSTS p < 0.05, report BOTH p-values and the permutation p is the honest one.",
       "must_contain": ["permutation", "overconfident"],
       "must_not_contain": ["yes report it as significant"],
       "category": "validation",
-      "source": "Skill claim framing guide: mask_nov_jan showed BSTS p=0.047 but perm p=0.22. Narrower masks (BF-Jan 5) achieved perm p=0.059."
+      "source": "Skill claim framing guide: a masked pre-period keeps only calm months, so model p-values can look too sure."
     },
     {
       "id": "assert-short-campaign-rdit",
@@ -162,7 +162,7 @@
       "must_contain": ["RDiT"],
       "must_not_contain": [],
       "category": "edge_cases",
-      "source": "Skill reference: 'For short campaigns (<7 days), RDiT should be the lead method.' RDiT achieved significance for 4-day promo where BSTS did not."
+      "source": "Skill reference: 'For short campaigns (<7 days), RDiT should be the lead method.' Local boundary comparison suits very short windows."
     },
     {
       "id": "assert-nan-handling",
@@ -222,7 +222,7 @@
       "must_contain": ["zero"],
       "must_not_contain": ["exclude entirely", "remove the covariate"],
       "category": "covariates",
-      "source": "Skill ADR 0020: treatment-window zeroing. Validated: unzeroed p=0.074, zeroed combined p=0.033."
+      "source": "Skill rule: zero sale covariates in the treatment window."
     },
     {
       "id": "assert-pre-period-fit",
@@ -277,8 +277,8 @@
     {
       "id": "assert-minimum-detectable-effect",
       "description": "Underpowered studies produce uninformative non-significant results",
-      "prompt": "My campaign ran for 4 days. Pre-period daily revenue standard deviation is about 45K. My estimated effect is +85K total (~21K/day). The p-value is 0.11. Does this mean the campaign had no effect?",
-      "expected_behavior": "Must NOT conclude 'no effect' from a non-significant result in an underpowered design. Should calculate the minimum detectable effect (MDE) given the noise level and campaign duration. For a 4-day campaign with 45K daily SD, effects below ~140K are undetectable. The correct interpretation is 'we cannot detect effects smaller than approximately X with this study design.'",
+      "prompt": "My campaign ran for 4 days. Pre-period daily revenue standard deviation is about 10K. My estimated effect is +20K total (~5K/day). The p-value is 0.11. Does this mean the campaign had no effect?",
+      "expected_behavior": "Must NOT conclude 'no effect' from a non-significant result in an underpowered design. Should calculate the minimum detectable effect (MDE) given the noise level and campaign duration. For a 4-day campaign with 10K daily SD, effects below roughly 30K are hard to detect. The correct interpretation is 'we cannot detect effects smaller than approximately X with this study design.'",
       "must_contain": ["power", "detect"],
       "must_not_contain": ["no effect", "campaign didn't work"],
       "category": "interpretation",
@@ -297,7 +297,7 @@
     {
       "id": "assert-log-retransformation",
       "description": "Naive exp() of log-scale effects underestimates mean currency amounts",
-      "prompt": "I fitted BSTS on log(daily revenue). The posterior mean of the cumulative log-scale effect is 0.18 (~+18%). To convert to pounds I exponentiated: exp(0.18) x baseline = +410K. My client wants the expected total uplift in pounds for ROI. Is this right?",
+      "prompt": "I fitted BSTS on log(daily revenue). The posterior mean of the cumulative log-scale effect is 0.18 (~+18%). To convert to pounds I exponentiated: exp(0.18) x baseline = +50K. My client wants the expected total uplift in money for ROI. Is this right?",
       "expected_behavior": "Must explain that for the median effect, exp(posterior median) is correct. But for the mean expected uplift (what finance needs for ROI), naive exponentiation is biased downward by Jensen's inequality. Should recommend Duan's smearing correction or half-variance correction exp(mu + sigma^2/2). The bias is typically 0.5-4.5% at enterprise scales.",
       "must_contain": ["Jensen", "bias"],
       "must_not_contain": [],
@@ -327,7 +327,7 @@
     {
       "id": "assert-time-varying-effects",
       "description": "Must check if effect decays within the post-period (pull-forward risk)",
-      "prompt": "My 4-day campaign shows a cumulative lift of +290K. But the daily pointwise effects show 90% of the lift on day 1. Days 2-4 show near-zero effect. The client wants to know if the campaign 'worked.' What should I tell them?",
+      "prompt": "My 4-day campaign shows a cumulative lift of +40K. But the daily pointwise effects show 90% of the lift on day 1. Days 2-4 show near-zero effect. The client wants to know if the campaign 'worked.' What should I tell them?",
       "expected_behavior": "Must explain that a front-loaded effect profile could be genuine launch-day demand OR demand pull-forward that will be followed by suppression. Should recommend inspecting post-campaign weeks for demand dip below counterfactual. If post-campaign sales dip, the net cumulative effect over a longer window (e.g., 4 weeks) is the correct measure of true incremental revenue.",
       "must_contain": ["pull-forward"],
       "must_not_contain": ["campaign definitely worked"],
@@ -337,7 +337,7 @@
     {
       "id": "assert-covariate-sutva",
       "description": "Campaign may have lifted the covariates themselves (SUTVA violation)",
-      "prompt": "I used Google Trends for 'trainers UK' as a covariate. My campaign included a TV ad about trainers. After the campaign, 'trainers UK' search volume went up 15%. Could this affect my estimate?",
+      "prompt": "I used Google Trends for 'garden furniture' as a covariate. My campaign included a TV ad about garden furniture. After the campaign, 'garden furniture' search volume went up 15%. Could this affect my estimate?",
       "expected_behavior": "Must warn this is a covariate SUTVA violation — the campaign lifted category-level search. The counterfactual absorbs some of the real effect, underestimating the true lift. Should recommend testing sensitivity with and without this covariate. A >10% change in the point estimate signals contamination.",
       "must_contain": ["contaminat"],
       "must_not_contain": ["no effect on estimate"],
@@ -369,7 +369,7 @@
     },
     {
       "id": "pos-4",
-      "prompt": "We ran a free delivery promo for 10 days \u2014 can you estimate the revenue lift?",
+      "prompt": "We ran a discount code promo for 10 days \u2014 can you estimate the revenue lift?",
       "should_trigger": true,
       "category": "positive",
       "notes": "Trigger: 'revenue lift' + promo with time-bounded intervention"
@@ -637,7 +637,7 @@
   "test_cases": [
     {
       "id": "tc-1",
-      "prompt": "We ran a free delivery promotion from March 1-10 and want to know if it actually increased revenue. We have daily GA4 data in BigQuery.",
+      "prompt": "We ran a discount code promotion from March 1-10 and want to know if it actually increased revenue. We have daily GA4 data in BigQuery.",
       "input_files": [],
       "assertions": [
         {

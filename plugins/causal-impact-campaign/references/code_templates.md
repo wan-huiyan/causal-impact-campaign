@@ -152,25 +152,23 @@ df['payday_x_weekend'] = df['payday_window_flag'] * df['is_weekend']
 
 ### Data preparation function
 
+The code is in `scripts/prepare_model_data.py` (tested). Put that folder on `sys.path`, or copy the
+file next to your analysis.
+
 ```python
-def prepare_model_data(df, date_col, target_col, covariates, binary_covariates=None):
-    binary_covariates = binary_covariates or []
-    data = df.copy()
-    data[date_col] = pd.to_datetime(data[date_col])
-    data = data.sort_values(date_col).set_index(date_col)
-    keep = [target_col] + [c for c in covariates if c in data.columns]
-    data = data[keep].apply(pd.to_numeric, errors="coerce")
-    full_idx = pd.date_range(data.index.min(), data.index.max(), freq="D")
-    data = data.reindex(full_idx)
-    data[target_col] = data[target_col].fillna(0)
-    continuous = [c for c in covariates if c not in binary_covariates and c in data.columns]
-    binary = [c for c in covariates if c in binary_covariates and c in data.columns]
-    if continuous:
-        data[continuous] = data[continuous].interpolate(method="linear", limit_direction="both").bfill().ffill().fillna(0)
-    if binary:
-        data[binary] = data[binary].fillna(0).clip(0, 1).round().astype(int)
-    return data
+from prepare_model_data import prepare_model_data
+
+data = prepare_model_data(df, "date", "revenue", COVARIATES, BINARY_COVARIATES)
+assert data.loc[MASKED_DAYS, "revenue"].isna().all()  # masked days must be missing, not 0
 ```
+
+A day that is absent from `df` keeps a **missing** target; covariates are interpolated. Pass
+`missing_day_means_zero=True` only when an absent row really means nothing was sold. An earlier
+version of this function always wrote 0, which turns masked days into fake zero-revenue days
+(see `proof/date-mask/` in the repo): re-check any masked result produced with it.
+
+For a regression (CausalPy, scikit-learn), drop the missing days first:
+`data.dropna(subset=["revenue"])`.
 
 ---
 
@@ -192,7 +190,7 @@ s = ci.summary_data
 print(f"Cumulative effect: ${s.loc['abs_effect', 'cumulative']:,.0f}")
 print(f"95% CI: [${s.loc['abs_effect_lower', 'cumulative']:,.0f}, ${s.loc['abs_effect_upper', 'cumulative']:,.0f}]")
 print(f"Relative effect: {s.loc['rel_effect', 'average']:.1%}")
-print(f"p-value: {ci.p_value:.4f}")
+print(f"p-value (one tail): {ci.p_value:.4f}, two-sided: {min(1, 2 * ci.p_value):.4f}")
 ```
 
 ---
@@ -295,7 +293,7 @@ scorecard = {
     "Mean 95% coverage >= 80%": (bt_ok["coverage_95"].mean() >= 0.80, f"{bt_ok['coverage_95'].mean():.2%}"),
     "Placebo rank >= 90th %ile": (placebo_rank >= 0.90, f"{placebo_rank:.0%}"),
     "All specs same direction": (pos_share >= (n_ok-1)/n_ok, f"{pos_share:.0%}"),
-    "p-value <= 0.10": (ci.p_value <= 0.10, f"{ci.p_value:.3f}"),
+    "two-sided p <= 0.10": (min(1, 2 * ci.p_value) <= 0.10, f"{min(1, 2 * ci.p_value):.3f}"),
 }
 ```
 
@@ -361,12 +359,14 @@ for name, result in sensitivity_results.items():
         'effect': int(s.loc['abs_effect', 'cumulative']),
         'daily': int(s.loc['abs_effect', 'average']),
         'relative': round(s.loc['rel_effect', 'average'] * 100, 1),
-        'pval': round(result['ci'].p_value, 3),
-        'probPos': round((1 - result['ci'].p_value) * 100, 1),
+        'pval': round(min(1, 2 * result['ci'].p_value), 3),  # two-sided
+        # p_value is the smaller tail, so the sign of the effect says which side it is
+        'probPos': round(100 * (1 - result['ci'].p_value if s.loc['abs_effect', 'cumulative'] > 0
+                                else result['ci'].p_value), 1),
         'ciLow': int(s.loc['abs_effect_lower', 'cumulative']),
         'ciHigh': int(s.loc['abs_effect_upper', 'cumulative']),
-        'sig': result['ci'].p_value < 0.05,
-        'sigLabel': f"p = {result['ci'].p_value:.3f}",
+        'sig': min(1, 2 * result['ci'].p_value) < 0.05,
+        'sigLabel': f"p = {min(1, 2 * result['ci'].p_value):.3f}",
         'preStart': result.get('pre_start', 'Oct 2024'),
         'note': result.get('note', '')
     }

@@ -1,7 +1,7 @@
 ---
 name: causal-impact-campaign
-version: "2.4.0"
-date: 2026-06-17
+version: "2.5.0"
+date: 2026-12-23
 description: |
   Measure the causal impact of a marketing campaign, promo, or intervention on a business metric
   (revenue, conversions, transactions) using Bayesian structural time series. Use this skill whenever
@@ -38,13 +38,12 @@ error_handling: |
   - If tfcausalimpact or CausalPy fails to install/run, fall back to the other method and note the limitation
   - If methods disagree on direction, report both results honestly with interpretation guidance
   - If CausalPy hangs on macOS, apply cores=1 fix in sample_kwargs
-  - If CausalPy fails with xarray "Dimension(s) 'draw', 'chain' do not exist", this is NOT a short-window bug — it is the v0.4+ `InferenceData` API mismatch. Apply the three-bug wrapper fix (InferenceData unwrap + pre-period z-score standardisation + post-window upper bound) — see Step 4 → Method 2 → "CausalPy v0.4+ wrapper debugging". With the fix, CausalPy works on 4-day windows. RDiT remains the strongest significance-test choice for very short campaigns on statistical-power grounds, but that is a separate method-selection point.
+  - If CausalPy fails with xarray "Dimension(s) 'draw', 'chain' do not exist", this is NOT a short-window bug — it is the v0.4+ `InferenceData` API mismatch. Apply the three wrapper fixes in references/environment_gotchas.md. With them, CausalPy works on 4-day windows. RDiT remains the strongest significance-test choice for very short campaigns on statistical-power grounds, but that is a separate method-selection point.
 idempotency: |
   Re-running the analysis with the same data and parameters produces the same estimates
   (within MCMC sampling variance). Set random_seed=42 for reproducibility.
 namespace: causal_impact
 composable_with:
-  - cloud-run-batch-experiment: Scale permutation tests and sensitivity analyses to GCP Cloud Run Jobs
   - client-proposal-slide: Pass findings to create stakeholder-ready presentation
   - frontend-design: Build custom interactive dashboards from analysis results
   - gcp-pipeline-cost-analysis: Estimate cost of running analysis at scale
@@ -167,15 +166,14 @@ Safe controls for most campaign types:
 - Weather (if available)
 
 > **Always test with and without suspect covariates.** If removing a covariate increases the
-> effect estimate substantially (>20%), it's likely absorbing the causal signal. In a retail
-> case study, removing `paid_sessions` increased the effect by ~36% and improved p-value by
-> roughly half — achieving BSTS significance for the first time.
+> effect estimate substantially (>20%), it's likely absorbing the causal signal. A contaminated
+> `paid_sessions` covariate can turn a clear effect into an inconclusive one.
 
 ### Covariate Engineering Recipes
 
 #### 1. Split aggregate metrics
 Don't use `sessions` as a single covariate. Split into `paid_sessions` and `organic_sessions`:
-- Both are more informative than the aggregate (r=0.885 and r=0.864 vs r=0.903 combined)
+- Both are more informative than the aggregate (each correlates with revenue nearly as well as the total)
 - Allows you to check if the intervention affected one channel but not the other
 
 #### 2. Cyclical day-of-week encoding
@@ -219,7 +217,6 @@ def christmas_proximity(date_series):
     4. Gift shopping peak (~7 days before Christmas)
     5. Mid-December elevated baseline
     6. Boxing Day / winter sale
-    Correlation with revenue: r=0.828 (vs r=0.632 for single Gaussian)
     """
     result = pd.Series(0.0, index=date_series.index)
     for year in date_series.dt.year.unique():
@@ -237,8 +234,7 @@ def christmas_proximity(date_series):
     return result
 ```
 
-This variable typically achieves r=0.828 with revenue for retail clients (vs r=0.632 for a
-single Gaussian and r≈0.02 for a binary `winter_sale_flag`).
+This multi-peak version tracks seasonal retail revenue much better than a single Gaussian.
 
 #### 4. Interaction terms
 Combine factors that amplify each other:
@@ -364,9 +360,8 @@ the same spec can range p=0.03–0.08 between runs.
 
 When aggregating results across methods, use median (not mean) for consensus — it handles
 outliers gracefully. Flag any method whose effect estimate disagrees in sign with the majority
-or exceeds 3x the median magnitude. In one retail engagement, CausalPy returned a large negative
-outlier while all other methods showed moderate positive effects — the consensus median correctly reflected the positive
-signal, but the outlier should be explicitly flagged in the report.
+or exceeds 3x the median magnitude. One method can return a large outlier of the opposite sign while the others agree. The median
+keeps it from setting the consensus, but flag it in the report.
 
 ### Important: Dependency Conflict
 
@@ -387,11 +382,10 @@ MODEL_ARGS = {
     "standardize_data": True,  # z-score normalisation
     "fit_method": "vi",        # variational inference (fast; HMC is more conservative but slower)
 }
-# NOTE: nseasons=14 (biweekly) is the recommended default. It achieved roughly half the
-# p-value of nseasons=7 in a retail engagement. This captures fortnightly
-# payday cycles (25th-3rd spending windows). The webapp now defaults to tfci_vi_biweekly.
-# Always test nseasons=7 alongside 14 and report both. nseasons=14 is a model configuration
-# change, not data exclusion — more defensible than masking if challenged on specification search.
+# NOTE: nseasons=14 (biweekly) is the recommended default: it captures fortnightly payday
+# cycles (25th-3rd spending windows). Always test nseasons=7 alongside 14 and report both.
+# nseasons=14 is a model configuration change, not data exclusion — more defensible than
+# masking if challenged on specification search.
 
 # Data must be a DataFrame with DatetimeIndex, target in first column
 ci = CausalImpact(data[required_cols], pre_period, post_period, model_args=MODEL_ARGS)
@@ -399,7 +393,7 @@ ci = CausalImpact(data[required_cols], pre_period, post_period, model_args=MODEL
 # Key outputs
 print(ci.summary())
 print(ci.summary(output="report"))
-print(f"p-value: {ci.p_value:.4f}")
+print(f"p-value (one tail): {ci.p_value:.4f}, two-sided: {min(1, 2 * ci.p_value):.4f}")
 ci.plot()
 ```
 
@@ -437,9 +431,9 @@ CausalPy offers several model classes. Here's what we learned from testing them:
 
 | Model | When to use | Verdict |
 |---|---|---|
-| **`LinearRegression`** | Default for ITS with formula covariates | **Recommended.** y_hat_sigma=1,674. Solid, fast, interpretable |
-| **`LinearRegression` + `I(t**2)`** | When baseline has non-linear drift | Marginal improvement (sigma 1,674→1,666). Add if you suspect curvature |
-| `WeightedSumFitter` | Synthetic control (weighting donor units) | **Not for ITS.** Much higher noise (sigma=2,910). Only use with panel data |
+| **`LinearRegression`** | Default for ITS with formula covariates | **Recommended.** Solid, fast, interpretable |
+| **`LinearRegression` + `I(t**2)`** | When baseline has non-linear drift | Marginal improvement. Add if you suspect curvature |
+| `WeightedSumFitter` | Synthetic control (weighting donor units) | **Not for ITS.** Much higher noise. Only use with panel data |
 | `BayesianBasisExpansionTimeSeries` | Prophet-like (Fourier + changepoints) | Requires `pymc-marketing` dependency. Params: `n_order=3`, `n_changepoints_trend=10` |
 | `StateSpaceTimeSeries` | Closest to tfcausalimpact's BSTS | Full state-space model with level/trend/seasonal. Params: `level_order=2`, `seasonal_length=7` for daily data. Slowest but most principled |
 
@@ -519,17 +513,9 @@ Organize into groups, test head-to-head within each group:
   is unaffected because the distortion cancels in the relative ranking.
 - Any spec with permutation-p > 0.10 should be flagged as potentially spurious
 - Include both log_target and raw_target variants per mode (log stabilizes variance, fairer effect-size comparison)
-- Prior experience (CORRECTED 2026-04-07): masking modes (mask_nov_jan / mask_bf_jan) tend to
-  produce LOW model p-values but HIGH permutation p-values — contrary to what you might expect.
-  Originally attributed to "removing high-variance holiday periods creates a cleaner counterfactual
-  baseline," but the retail engagement's investigation (Issue #51) traced the root cause to a latent zero-injection
-  bug in `prep_df`. After `apply_date_mask` drops rows, `prep_df` reindexes to a continuous daily
-  index and fills the reinserted rows with `y=0` + interpolated covariates. The model then trains
-  on fake zero-revenue winters, which teaches a spurious covariate→target relationship and inflates
-  both real and shuffle effects. **Mask modes should not be used until this bug is fixed in your
-  specific implementation** — see the "Data-Prep Zero-Injection Trap" section below. Prefer
-  contiguous pre-period windows (e.g., post-Xmas trimmed Jan 6 → treatment) which avoid the bug
-  entirely.
+- **Check the data before reading a masked spec.** Masked days must reach the model as missing,
+  not as zero — see "The Data-Prep Zero-Injection Trap" below. An unexpectedly low model p with
+  a high permutation p on a masked spec is a reason to look at the prepared data first.
 
 **Permutation code template:**
 
@@ -545,17 +531,17 @@ def generate_random_dates(df, real_date, post_days, n=50, min_pre=180, seed=42):
     candidates = dates[(dates >= earliest) & (dates <= latest) & ~exclusion]
     return sorted(rng.choice(candidates, size=min(n, len(candidates)), replace=False))
 
-def compute_permutation_pvalue(real_effect, null_effects):
-    """Effect-size comparison: count shuffles where |effect| >= |real_effect|."""
-    valid = [e for e in null_effects if e is not None]
-    n_extreme = sum(1 for e in valid if e >= abs(real_effect))
-    return (n_extreme + 1) / (len(valid) + 1)  # +1 correction avoids p=0
+# Two-sided p-value on effect SIZE. Tested code: scripts/permutation_pvalue.py
+# (put that folder on sys.path, or copy the file next to your analysis).
+from permutation_pvalue import compute_permutation_pvalue
 ```
 
+**If you have an earlier copy of this function, re-run its p-values.** It compared signed shuffle
+effects with `abs(real_effect)`, so it counted one tail only. On simulated no-effect data it gave
+p ≤ 0.05 in 10.5% of runs; the current function gives 5.2% (`proof/permutation-tails/` in the repo).
+
 **Permutation pitfalls:**
-- Wide masks (mask_nov_jan) inflate model confidence → low BSTS p but high perm p
 - Too many covariates (7+) overfit → use 3-5 orthogonal covariates
-- Weather covariates improve permutation discrimination (help explain variance at random dates)
 - Pre-BF revenue spikes should NOT be masked — they teach the model that spikes can occur naturally
 - NaN from BSTS: apply `raw.replace('NaN', 'null')` before JSON parsing. `gsutil -m cat`
   silently drops NaN-containing objects in streaming decode
@@ -608,7 +594,7 @@ intervals through the pre-period where NO intervention occurred:
 ```python
 # Place 4-day fake windows every 14 days through the pre-period
 # Run the same BSTS spec at each window
-# Count: what fraction detect p < 0.05?
+# Count: what fraction detect two-sided p < 0.05?  For tfcausalimpact: min(1, 2 * ci.p_value) < 0.05
 FPR = n_significant_placebos / n_total_windows
 # Well-calibrated model: FPR ≈ 5% [Eggers et al., 2024]
 # Miscalibrated: FPR >> 5% (model detects "effects" where none exist)
@@ -620,12 +606,14 @@ in exactly 5% of null runs [Eggers et al., 2024]. Permutation-based validation i
 as a standard robustness requirement for observational causal inference [Athey & Imbens, 2017;
 Linden, 2018].
 
-**This test catches a critical failure mode:** In one engagement, the top-ranked specifications
-showed model p=0.000 but the placebo test revealed **22% FPR** — the model was detecting
-"significant" effects at 22% of random dates where nothing happened. The p-values were
-inflated approximately 4× due to short pre-period (51 days with 6+ covariates).
+**This test catches a critical failure mode:** On one daily series, the top-ranked specifications
+showed model p=0.000 but the placebo test revealed a false-positive rate several times the
+nominal 5%: the model was detecting "significant" effects at random dates where nothing
+happened. The cause was a short pre-period (under two months) with 6+ covariates.
 
-**Multi-method placebo FPR — empirical findings (updated session 33):**
+**Multi-method placebo FPR — one daily retail series.** The data and script are not in this repo,
+so treat these as an example, not a benchmark. The BSTS rates counted the library's one-tail
+`p < 0.05`, where a correct model would give about 10%, not 5%:
 
 The miscalibration is **model-class-independent**, not specific to BSTS VI:
 - BSTS VI (variational inference): 41% FPR
@@ -633,17 +621,11 @@ The miscalibration is **model-class-independent**, not specific to BSTS VI:
 - Prophet (Meta): 55% FPR
 - RDiT (local linear regression): 51% FPR
 
-Pre-period mode also doesn't fix it:
-- ~50 days pre-period (post-Xmas trimmed): FPR ~22%
-- ~700 days full pre-period (no mask): FPR ~39%
-- ~700 days with mask_bf_jan: FPR ~93% (⚠️ CORRECTED: originally attributed to "masking creates
-  gaps" — the retail engagement's Issue #51 investigation showed this is partially a data-prep zero-injection
-  bug, not a fundamental property of mask modes. After the fix, this number is expected to drop
-  substantially. See the "Data-Prep Zero-Injection Trap" section for details.)
-- Guideline: **ALL tested methods produce 35-55% FPR on daily retail revenue.** (⚠️ CAVEAT: these
-  numbers were measured in pipelines that may contain the zero-injection bug. The "all methods
-  miscalibrated" finding is robust for non-mask modes, but the mask-mode FPR numbers should be
-  re-measured after verifying your mask is a true removal.)
+Changing the pre-period length did not remove the problem. (A much higher rate once reported for
+masked pre-periods came from the zero-fill bug described below and has been removed.)
+- Guideline: **all the methods tested showed false-positive rates far above 5% on that series.**
+  (⚠️ CAVEAT: these were measured in pipelines that may have contained the zero-injection bug.
+  Re-measure on your own data, after checking that masked days are missing and not zero.)
   Pre-period length, inference method, and model class don't fix the root cause
   (strong autocorrelation + complex seasonal patterns in daily data).
 - When ALL methods show a high naive FPR, do **not** abandon the result — shift the *headline*
@@ -675,6 +657,9 @@ simulation. Our ≥100-day guideline for 6+ covariates is a conservative practit
 supported by the Gils et al. simulation evidence and the EPV literature, but should always be
 verified with a placebo test on the specific dataset.
 
+> **For `tfcausalimpact`, every `p` threshold here means the two-sided `min(1, 2 * ci.p_value)`.**
+> The library value is one tail only (see "Methodology Communication").
+>
 > **If FPR > 10%, the spec is miscalibrated. Do NOT use its p-values for significance claims.**
 > Report the calibrated specs' results instead, even if their p-values are higher.
 
@@ -687,7 +672,7 @@ verified with a placebo test on the specific dataset.
 | Placebo rank | ≥ 90th %ile | Real effect is unusual vs noise |
 | **Pre-period FPR** | **≤ 10%** | **Model p-values are calibrated (not inflated)** |
 | All specs same direction | ≥ (N-1)/N | Result is robust to covariate choice |
-| Primary p-value (BSTS) | ≤ 0.10 | Effect is statistically significant (model-based) |
+| Primary two-sided p (BSTS) | ≤ 0.10 | Effect is statistically significant (model-based) |
 | Date-shuffled p-value (optional) | ≤ 0.10 | Secondary cross-check; conservative on autocorrelated data — prefer the RANK + spec grid |
 
 > **The empirical-null backtest RANK and the pre-period placebo FPR are both REQUIRED;
@@ -700,11 +685,11 @@ verified with a placebo test on the specific dataset.
 >   Uses model p-values by design — that's what it's measuring. A high FPR ⇒ distrust a single
 >   naive interval, NOT ⇒ the result is unreliable.
 > - BSTS naive p-values alone are unreliable — multi-method testing (BSTS VI/HMC, Prophet, RDiT)
->   shows 35-55% naive per-window FPR on daily retail revenue. The fix is to read the RANK + spec
+>   showed naive per-window FPR far above 5% on the series above. The fix is to read the RANK + spec
 >   grid, not to switch model class.
 > - Date-shuffled randomization shares the effect-size-ranking immunity in principle, but on
->   autocorrelated/masked series it can answer the wrong question (it returned p≈0.47 for a
->   genuinely-positive effect whose backtest rank was 0.94 in one engagement). Prefer the
+>   autocorrelated/masked series it can answer the wrong question (it can fail an effect that
+>   the rolling-window rank passes). Prefer the
 >   rolling-window RANK, which preserves temporal structure. See "Three tests, three different
 >   questions" and "Diagnose, don't demote".
 
@@ -734,11 +719,10 @@ The binding constraint is often **campaign calendar completeness** — the clien
 reliable records of which promotions ran 2+ years ago. Flags like `winter_sale_flag` are only
 useful if accurate.
 
-**But too SHORT is worse than too long.** In one engagement, trimming the pre-period to
-exclude holiday variance left only ~50 days of training data. BSTS with 6 covariates
-overfitted this short series, achieving p=0.000 — but the pre-period placebo test revealed
-22% FPR (the model detected "significant" effects at 22% of random dates where nothing
-happened). The same specs with 200+ day pre-periods had much better calibration.
+**But too SHORT is worse than too long.** Trimming the pre-period to exclude holiday variance can
+leave so little data that BSTS with 6 covariates overfits it: model p=0.000, while a pre-period
+placebo test finds "effects" at many dates where nothing happened. The same specs with 200+ day
+pre-periods calibrate much better.
 
 **Minimum pre-period guidelines for BSTS:**
 - ≥ 100 days with 6+ covariates (the regression component needs data to estimate coefficients)
@@ -815,7 +799,7 @@ Key extensions after the primary analysis:
 - **Post-promo persistence:** Compare during-promo vs after-promo daily effects (persistence_ratio)
 - **Weather covariate:** Open-Meteo API for temperature/precipitation (orthogonal exogenous signal, ~2-5% CI tightening)
 - **Prophet cross-validation:** Independent model family for high-stakes claims
-- **Contaminated exogenous metrics:** Brand search is endogenous; use category-level Trends instead. Sale flags must be zeroed during treatment window (ADR 0020)
+- **Contaminated exogenous metrics:** Brand search is endogenous; use category-level Trends instead. Sale flags must be zeroed during treatment window
 - **Sale auto-detection:** Coupon ratio bidirectional signal with MAD z-score
 - **Tiered covariates:** Default (5 base) → Enhanced (+Trends) → Full (+sale signals), each permutation-validated
 
@@ -919,21 +903,21 @@ Plus a **validation scorecard** table with pass/borderline/fail indicators.
 **Data to pre-compute and embed as JSON:**
 
 ```javascript
-const DATA = {
+const DATA = {                 // every number below is made up
   specs: {
     // One entry per model specification (typically 6-8)
     best: {
       name: "Recommended spec name",
-      effect: 227000,       // cumulative $
-      daily: 56800,         // daily avg $
-      relative: 22,         // relative % lift
-      pval: 0.039,
-      probPos: 96.1,
-      ciLow: -228000,
-      ciHigh: 583000,
-      sig: true,            // p < 0.05?
+      effect: 1200,         // cumulative $
+      daily: 300,           // daily avg $
+      relative: 12,         // relative % lift
+      pval: 0.04,
+      probPos: 96,
+      ciLow: -200,
+      ciHigh: 2600,
+      sig: true,            // two-sided p < 0.05?
       sigLabel: "p < 0.05",
-      preStart: "Jan 6 2025",
+      preStart: "2025-01-06",
       note: "Human-readable description of this spec"
     },
     // ... repeat for each sensitivity spec
@@ -947,11 +931,11 @@ const DATA = {
   },
   timeseries: {
     // Daily arrays for the counterfactual chart
-    dates: ["2026-02-13", ...],
-    observed: [210000, ...],
-    predicted: [208000, ...],
-    ciUpper: [340000, ...],
-    ciLower: [80000, ...]
+    dates: ["2025-06-01", ...],
+    observed: [1100, ...],
+    predicted: [1000, ...],
+    ciUpper: [1400, ...],
+    ciLower: [600, ...]
   }
 };
 ```
@@ -1044,23 +1028,19 @@ This pattern applies to any form of data subsetting — not just winter masking.
 When a causal impact model doesn't achieve significance, most analysts' instinct is to add
 more covariates. In practice, the biggest improvements come from **removing** things:
 
-| Action | Type | Typical impact |
+| Action | Type | What usually happens |
 |---|---|---|
-| Exclude high-variance periods from pre-period | Subtraction | -27% CI width |
-| Remove contaminated covariates (changed during intervention) | Subtraction | +36% effect estimate, p halved |
+| Exclude high-variance periods from pre-period | Subtraction | Narrower intervals |
+| Remove contaminated covariates (changed during intervention) | Subtraction | Larger, less biased effect estimate |
 | Remove covariates redundant with built-in model components | Subtraction | Cleaner model, less noise |
-| Add better covariates (multi-modal holiday intensity) | Addition | -11% CI width |
-| Add exogenous signals (weather) | Addition | -3% CI width |
-
-In a retail engagement, this took p from 0.223 to 0.039 — all from the same data, same model
-architecture. Three of five improvement steps were subtractions.
+| Add better covariates (multi-modal holiday intensity) | Addition | Somewhat narrower intervals |
+| Add exogenous signals (weather) | Addition | Slightly narrower intervals |
 
 **Critical caveat: specification search.** If you test N specifications and report the one with
-the lowest p-value, the result is exploratory, not confirmatory. In a retail engagement, 48
-experiments were conducted. The best spec (p=0.039) was an outlier — all 6 sensitivity specs
-had p=0.18-0.24. A multi-agent review panel flagged this as the central methodological concern.
-The honest framing is: "The primary specification produces p=0.21. An optimised specification
-achieves p=0.039, but this should be treated as exploratory." See the Claim Framing Guide below.
+the lowest p-value, the result is exploratory, not confirmatory. A best spec far below the rest
+of the sensitivity specs is an outlier, not the answer. Frame it as: "The primary specification
+produces p=[primary]. An optimised specification achieves p=[best], but this should be treated as
+exploratory." See the Claim Framing Guide below.
 
 **Practical workflow:** When p > 0.10, try these in order:
 1. Shorten the pre-period (exclude high-variance events)
@@ -1082,58 +1062,34 @@ Auditor, Devil's Advocate + Supreme Judge) identified this as the most critical 
 ### What to lead with (in all deliverables)
 
 ```
-"The promo generated a positive incremental revenue estimate across all 12
-specifications (all positive). When winter sale periods are excluded from training
-(a principled data preparation step), the model achieves formal significance at
-p < 0.05 with ~95% probability the effect is genuine. The promo drove conversion
-(~+14%), not traffic."
+"The promo generated a positive incremental revenue estimate across all [N]
+specifications. The primary specification gives a [X]% probability that the
+effect is positive. The promo moved conversion, not traffic."
 ```
 
-**The masking breakthrough:** When seasonal variance inflates CIs to the point where
-significance is impossible, try masking the high-variance windows (e.g., Nov-Jan for
-retail) rather than truncating the pre-period or cherry-picking model configurations.
-Masking is a data preparation decision, not model tuning — it's more defensible than
-specification search. In a retail engagement, masking both winter sale periods
-reduced CI width by ~60% and moved p from ~0.19 to < 0.05.
+**Masking is a data decision that can go badly wrong.** Dropping high-variance windows (e.g.
+Nov-Jan for retail) can narrow intervals. An earlier version of this guide called it a
+breakthrough, but the gains it quoted were computed on data where masked days had been turned
+into zero sales, so they are removed. Use `scripts/prepare_model_data.py`, confirm that masked
+days are missing (not 0) in the model input, then measure the gain on your own data.
 
-**CRITICAL caveat — masking + tight models can cause overconfident permutation results:**
-In a subsequent validation, the masked spec (p=0.047 BSTS) showed permutation p=0.22
-(11/49 random dates produced effects as large as the real promo). ALL specs with
-mask_nov_jan + nseasons=14 showed permutation p > 0.15 — including enriched covariate
-variants (3 to 13 covariates). The masking removes high-variance months, leaving only
-calm Feb-Oct data. The model becomes very "sure" of predictions from this calm period,
-producing low p-values for BOTH real and random intervention dates.
+**Masked specs can look too sure.** A masked pre-period keeps only the calm months, so the model
+can produce low p-values for real and random intervention dates alike.
 
 **Always cross-check masking against the empirical-null backtest RANK and the spec grid**
-(and, optionally, a date-shuffled test on 50+ random dates). A divergence — BSTS p<0.05 but
-date-shuffled p>0.10 — is a flag to *diagnose*, not proof of overconfidence: on masked/calm data
-the date-shuffled test can itself test the wrong question. Run the two cheap diagnostics first
-(training-length-matched permutation + mask-off rolling placebo — see "Diagnose, don't demote"),
-then report the spread honestly: "BSTS p=0.017 (naive), backtest rank 0.95 (empirical-null),
-date-shuffled p=0.24 (secondary)." Trust the RANK + spec grid over the date-shuffled p when they
-disagree.
-
-**Mask width matters:** In a retail engagement, mask_nov_jan (wide, 330 training days)
-produced permutation p=0.22, while mask_xmas (BF-Jan 5 only, 410 training days) achieved
-permutation p=0.059. The narrower mask is better because:
-1. It keeps November pre-BF data which has useful variance patterns
-2. Pre-BF revenue spikes (z=+13) are INFORMATIVE — they teach the model that revenue
-   CAN spike for non-promo reasons, making it less likely to flag random dates
-3. More training data = better model calibration
-
-**Weather covariates for permutation robustness:** Weather (temp + precipitation) had
-minimal BSTS impact (CI -3.2%) but was the single biggest permutation improver (0.098→0.059).
-Truly exogenous, orthogonal signals help the model explain residual variance at random dates
-without overfitting to seasonal patterns. Always include weather if available.
+(and, optionally, a date-shuffled test on 50+ random dates). A divergence — low BSTS p but high
+date-shuffled p — is a flag to *diagnose*. Check the prepared data first, then run the two cheap
+diagnostics (training-length-matched permutation + mask-off rolling placebo — see "Diagnose, don't
+demote") and report the spread of all three numbers.
 
 **Where does the probability come from?** Use 1-p from your recommended spec.
-If you have masked and unmasked variants, quote both: "95% with masking, 81% without."
+If you have masked and unmasked variants, quote both: "[X]% with masking, [Y]% without."
 Never let the headline probability come from an overconfident short pre-period (p≈0).
 
 ### What NOT to lead with
 
 ```
-"The promo generated $XXK, statistically significant at p < 0.05."
+"The promo generated $X, statistically significant at p < 0.05."
 (Unless this was the pre-registered primary specification)
 ```
 
@@ -1188,12 +1144,10 @@ A client who reloads the page and sees different numbers will question everythin
 7. **Forgetting the dependency conflict** — tfcausalimpact and CausalPy cannot coexist in the
    same Python environment. Always run in separate scripts.
 
-8. **Including high-variance seasonal periods in the pre-period** — For retail clients, the
-   Christmas/Black Friday period can inflate credible intervals by 30%+. Test excluding it:
-   start the pre-period after Jan 6 (post-Christmas hangover). In the retail case study, this reduced
-   CI width by ~27% and improved p-value by ~25% while the
-   effect estimate remained stable. Always run a pre-period sensitivity test
-   with multiple start dates to find the optimal noise/data tradeoff.
+8. **Including high-variance seasonal periods in the pre-period** — For retail series, the
+   Christmas/Black Friday period can inflate credible intervals a lot. Test excluding it:
+   start the pre-period after Jan 6 (post-Christmas). Always run a pre-period sensitivity test
+   with multiple start dates to find the noise/data tradeoff.
 
 9. **Fake p-values in multi-method pipelines** — When wrapping multiple methods (BSTS, CausalPy,
    RDiT, conformal) into a unified output dataclass, NEVER fill in placeholder p-values for
@@ -1205,20 +1159,19 @@ A client who reloads the page and sees different numbers will question everythin
    explicitly (e.g., "P(positive): 87%") rather than converting to a fake frequentist p-value.
 
 10. **Probability range inflation via 1-p conversion** — When converting specification-searched
-    p-values to "probability of positive effect" (1-p), the bias carries over. If you tested 48
-    specs and the best gave p=0.039, quoting "96% probability" (1-0.039) smuggles the cherry-picked
-    result into a Bayesian-sounding claim. Always derive the probability range from a SYSTEMATIC
-    sensitivity rerun. In the retail case study, 16 specs gave p=0.102-0.469, mapping to 53-90% probability.
-    The honest range is ~75-90%, not 80-96%.
+    p-values to "probability of positive effect" (1-p), the bias carries over. If you tested many
+    specs and the best gave p=0.04, quoting "96% probability" smuggles the cherry-picked result
+    into a Bayesian-sounding claim. Always derive the probability range from a SYSTEMATIC
+    sensitivity rerun across all specs.
 
 11. **Temporal scope gaps in seasonal exclusions** — When a spec claims to "exclude Christmas"
     or "mask winter sales," verify it covers ALL instances across the full date range. With 2+
     years of data, a Jan 6 start date only excludes the first Christmas. The second one is still
-    in the training window. This evaded 3 rounds of adversarial review in a real engagement.
+    in the training window. This is easy to miss in review.
     Always label exclusions with specific years: "masks Nov-Jan 2024 + 2025 (both years)."
 
 12. **Internal reference docs drifting from deliverable framing** — After a review panel prompts
-    reframing (e.g., from "p=0.039, significant" to "80-90% probability, exploratory"), update the
+    reframing (e.g., from "significant" to "a probability range, exploratory"), update the
     internal reference document (ANALYSIS_FINDINGS.md exec summary, narrative sections) in the SAME
     commit as the deliverables. Auditors and new team members read the internal doc first. If it still
     leads with the old framing, the reframing looks cosmetic.
@@ -1229,9 +1182,8 @@ A client who reloads the page and sees different numbers will question everythin
     `prep_df` rebuilds a continuous daily index (`pd.date_range(min, max, freq="D")` + `reindex`) and
     fills the reinserted rows with `y = 0` and linear-interpolated covariates. The model then trains
     on 66 days/year of fake zero revenue with smoothly walking Fourier/Trends, learning a spurious
-    "winter covariates ↔ $0 revenue" relationship. This was discovered as a latent bug in a real
-    retail engagement and filed as a priority:high issue. See the dedicated section below for the
-    full case study, reproduction recipe, and verification pattern. ALWAYS trace the masked date
+    "winter covariates ↔ $0 revenue" relationship. See the dedicated section below for the
+    mechanism and verification pattern. ALWAYS trace the masked date
     path through the entire prep pipeline to the model-input layer before trusting the mask.
 
 ## The Data-Prep Zero-Injection Trap (Case Study + Verification Recipe)
@@ -1270,47 +1222,54 @@ run_prophet(d, ...)        # same
 run_causalpy(d, ...)       # same
 ```
 
-**What the model actually sees (example, the analyst's config 2024-01-01 → 2026-02-26):**
+**What the model actually sees** (illustrative numbers):
 
 ```
-2024-10-31   $6,310   trend=30.3   ← last real day
-2024-11-01   $    0   trend=30.6   ← reinserted, rev=0, trend interpolated
-2024-11-15   $    0   trend=35.2   ← 2 weeks into "mask," trend walks up
-2024-12-25   $    0   trend=48.1   ← Christmas Day: revenue = $0 in the training data
-2025-01-05   $    0   trend=51.6   ← last masked day
-2025-01-06   $7,995   trend=51.9   ← real again
+2024-10-31   sales=5,020   trend=30.3   ← last real day
+2024-11-01   sales=    0   trend=30.6   ← reinserted: sales=0, trend interpolated
+2024-12-25   sales=    0   trend=48.1   ← still 0 in the training data
+2025-01-05   sales=    0   trend=51.6   ← last masked day
+2025-01-06   sales=5,110   trend=51.9   ← real again
 ```
+
+**How large can it be?** On synthetic data with no campaign effect, masking November to January and
+zero-filling the gap gave a median estimated lift of about +30% in a plain regression; leaving the
+days missing gave 0%. Script and output: `proof/date-mask/` in this repo.
+
+**Fixed in the template.** `scripts/prepare_model_data.py` now leaves a day that is absent from the
+input with a missing target. Pass `missing_day_means_zero=True` only if an absent row really means
+nothing was sold. An earlier version of the template in `references/code_templates.md` zero-filled
+by default: re-check results produced with it.
 
 **Consequences:**
 
 1. **Spurious covariate→target learning.** The model learns "when Fourier/Trends indicate Nov-Dec,
-   revenue is $0." This is a fake signal that biases the counterfactual for EVERY post-treatment
+   revenue is 0." This is a fake signal that biases the counterfactual for EVERY post-treatment
    prediction.
-2. **Inflated pre-period posterior variance.** The model sees revenue swing from ~$7.6K → $0 → ~$7.6K
-   twice per year, widening credible intervals dramatically.
-3. **Permutation test amplification.** Shuffled placebo treatments inherit the distorted fit.
-   In the retail case study, the top placebo shuffle produced +$1.6M vs a real effect of +$251K
-   (6.5x larger), yielding permutation p = 0.47.
-4. **False positive rate inflation.** Part of the "mask_bf_jan produces 93% FPR" observation
-   (previously thought to be about "masking creates gaps") is actually this zero-injection bug.
+2. **Inflated pre-period posterior variance.** The model sees revenue swing from its normal level to
+   0 and back twice per year, widening credible intervals dramatically.
+3. **Permutation test amplification.** Shuffled placebo treatments inherit the distorted fit, so
+   fake dates can show effects several times larger than the real one.
+4. **False positive rate inflation.** False-positive rates measured on zero-filled data say
+   nothing about masking itself. Re-measure after the fix.
 
 **Which methods are affected?**
 
 The bug is at the **data-prep layer**, so every method that consumes the prepped dataframe is
 affected, regardless of its internal architecture:
 
-| Method | Affected? | Why |
+| Method | Affected? | What we know |
 |---|---|---|
-| BSTS VI / HMC (tfcausalimpact) | **YES** — severe | Fits state-space on full pre-period including zero-injected rows |
-| Prophet | **YES** | Fits zeros as real observations; distorts trend + yearly seasonality |
-| CausalPy LR (Bayesian regression) | **YES** — possibly worse | No temporal smoothing; linear fit pulls trend toward zero |
-| Conformal VI | **YES** — severe | BSTS backbone + conformal quantile over pre-period residuals (double hit) |
-| **RDiT local linear** | **NO** (if bandwidth doesn't overlap mask) | Uses only a narrow window around the treatment date — doesn't touch the masked period |
+| Plain regression on covariates | **YES** | Shown on synthetic data: a fake lift of about +30% |
+| BSTS (tfcausalimpact, variational) | **YES** — differently | Shown on synthetic data: the estimate moved little but the interval became many times wider, so a modest real effect would likely be missed (inferred from the width; no planted effect was run) |
+| CausalPy LR (Bayesian regression) | **Expected** — not tested here | A linear fit, like the plain regression |
+| Prophet | **Expected** — not tested here | Fits the zeros as real observations |
+| Conformal VI | **Expected** — not tested here | BSTS backbone plus residual quantiles |
+| **RDiT local linear** | **NO** (if bandwidth doesn't overlap mask) | Uses only a narrow window around the treatment date |
 
 **RDiT is the only bug-independent baseline** when its bandwidth window doesn't overlap any masked
-period. This has a strong implication: if your multi-method comparison shows BSTS/Prophet/CausalPy
-agreeing (e.g., +38% uplift) while RDiT disagrees (e.g., +0.1%), RDiT may be the one reading the
-true signal — the others are all sharing the same bugged input.
+period. If your regression-type models (plain regression, CausalPy) agree on a large uplift while
+RDiT finds almost none, check the prepared data: those models may share the same zero-filled input.
 
 **The "HMC confirms VI" trap:** switching between variational inference and HMC sampling does NOT
 fix this bug. Both samplers train on the same zero-injected dataframe. Apparent "independent
@@ -1345,14 +1304,13 @@ print(prepped.loc["2024-10-30":"2025-01-08"])
 
 **If you find this bug in your pipeline:**
 
-- **Option A (quick spike):** Change `d[y_col] = d[y_col].fillna(0)` to leave NaN. Test whether
-  tfcausalimpact / your BSTS library tolerates missing y values. Some state-space libraries do.
+- **Option A (what the template does):** Change `d[y_col] = d[y_col].fillna(0)` to leave NaN.
+  tfcausalimpact 0.0.19 accepted a missing target in our synthetic test. A regression needs those rows dropped.
 - **Option B (clean):** Segmented BSTS fit — split the pre-period into contiguous chunks, fit a
   separate BSTS per chunk, then combine counterfactuals for the post-period. Statistically clean
   but a significant refactor.
 - **Option C (simplest):** Deprecate the mask mode entirely. Use only contiguous pre-period
-  windows (e.g., "post-Xmas trimmed": Jan 6 → treatment date). This is the approach the retail engagement
-  used for its lead spec after discovering the bug.
+  windows (e.g., "post-Xmas trimmed": Jan 6 → treatment date). This sidesteps the problem.
 - **Option D (stopgap):** Rename the mode to `fill_nov_jan_zero` so the behaviour matches the
   name, and document prominently that it is not equivalent to removing those days.
 
@@ -1369,7 +1327,7 @@ mask behaviour by what the MODEL sees, not by what the intermediate dataframe lo
 
 ## Multi-Method Pipeline Gotchas (v1.4.0)
 
-When building a webapp or unified pipeline that runs multiple CI methods:
+When building an app or unified pipeline that runs multiple CI methods:
 
 ### Unified output type
 
@@ -1389,18 +1347,9 @@ Methods that do NOT: `CausalPy` (Bayesian posterior, not frequentist), conformal
 
 ### RDiT bandwidth sensitivity
 
-Always test RDiT at multiple bandwidths (e.g., 7, 14, 21, 28 days). A result that is
-"significant" at only one bandwidth is fragile. In the retail case study:
-
-| Bandwidth | Cumulative Effect | 95% CI | Significant? |
-|-----------|------------------|--------|-------------|
-| 7 days | 125K | [-80K, 281K] | No |
-| 14 days | 162K | [34K, 289K] | Yes |
-| 21 days | 248K | [120K, 372K] | Yes |
-| 28 days | 266K | [131K, 371K] | Yes |
-
-3/4 bandwidths significant with monotonically increasing effect and tightening CIs =
-robust signal. If only the narrowest bandwidth passes, the result is fragile.
+Always test RDiT at multiple bandwidths (e.g., 7, 14, 21, 28 days) and show the effect and
+interval for each. A result that is "significant" at only one bandwidth is fragile. An effect that
+keeps its sign and size while the interval narrows as the bandwidth widens is a better sign.
 
 ### Sensitivity spec generation
 
@@ -1449,27 +1398,21 @@ p = min( #{sim_sum_i > obs_sum},  #{sim_sum_i < obs_sum} )  /  (N + 1)
 
 Three things matter:
 
-1. **It is two-sided**, not one-sided. The `min(upper_tail, lower_tail)` clearly takes a
-   minimum of the two tail counts.
-2. **The denominator is `N + 1`**, not `N`. This is the [Phipson & Smyth, 2010] Monte-Carlo
-   correction so the value can never equal exactly 0.
+1. **It is the smaller tail, not doubled.** `min(upper_tail, lower_tail)` picks whichever side of
+   the simulations the data fell on and reports that side only. Under a correct model with no
+   effect, `p < 0.05` therefore happens about 10% of the time, not 5%. For a two-sided reading,
+   double it.
+2. **It can be exactly 0.** The denominator is `N + 1` but the numerator has no `+1`, so when no
+   simulation passes the observed sum the result is `0 / (N + 1)`. Report that as
+   `p < 1/(N + 1)`, not as zero. (The `(count + 1) / (N + 1)` correction [Phipson & Smyth, 2010]
+   is the one `compute_permutation_pvalue` uses; the library does not.)
 3. **The compared quantity is the post-period sum, not the "effect"**. It counts simulated
    counterfactual post-period sums against the actual observed post-period sum, not samples
    of a derived "effect ≤ 0" quantity.
 
-A sanity check: if you see `p = 0.005`, that's almost certainly `5 / 1001` with `N = 1000` sims
-— no other obvious numerator/denominator combination produces `0.004995…` from the wrong formula
-people usually write down.
-
-**Read it as a posterior predictive p-value** in the sense of [Gelman, Meng & Stern, 1996], not
-as a frequentist p-value. Unlike a frequentist p-value, posterior predictive p-values are **not
-uniformly distributed under the null even asymptotically** when the null is composite (which
-BSTS's is, with many nuisance parameters). They are conservative and tend to **cluster around
-0.5** [Robins, van der Vaart & Ventura, 2000; Bayarri & Berger, 2000]. So a value of 0.005 is
-*stronger* evidence than a frequentist p of 0.005 in one direction (it's harder for a PPP to
-fall below 0.05 by chance) and *less interpretable as a calibrated false-positive rate* in the
-other (it isn't a Type-I error rate). Comparing it to the conventional 0.05 cutoff is a
-convention imported from frequentist NHST, not a property of the quantity.
+**Read it as a model-based predictive p-value**: how unusual is the observed post-period sum among
+the sums the fitted model simulates? The post-period data are not used to fit the model. How well
+calibrated the number is depends on the model, so check it with the pre-period placebo test.
 
 **When to prefer HMC over VI**: `tfcausalimpact` supports both variational inference (VI, fast)
 and Hamiltonian Monte Carlo (HMC, slower but better-calibrated). VI is known to
@@ -1485,9 +1428,10 @@ p-value in a client deck without an HMC re-run.
 p_d = max( Pr(effect > 0 | y),  Pr(effect < 0 | y) )
 ```
 
-This is cheap to compute from `ci.inferences['point_effects']` and [Makowski et al., 2019]
-formalise it as a Bayesian index of effect existence. Report it as *"Probability that the effect
-is positive: 87%"* rather than forcing a p-value word onto a Bayesian quantity.
+Because `ci.p_value` is already the smaller tail share, `p_d` is about `1 - ci.p_value`.
+[Makowski et al., 2019] formalise it as a Bayesian index of effect existence. Report it as
+*"Probability that the effect is positive: 87%"* (check the sign of the effect first) rather than
+forcing a p-value word onto a Bayesian quantity.
 
 ### Identification assumptions: state them, or you're not doing causal inference
 
@@ -1506,9 +1450,9 @@ for a BSTS causal-impact analysis:
    is exchangeable with the data-generating process for the latest pre-period. Any permutation
    or rolling test assumes this; seasonality + trend in real retail data often break it.
 5. **Mask non-informativeness.** If you mask high-variance periods (Nov-Dec, Black Friday), you
-   assume the mask removes dates at random with respect to the residual structure. **Issue #51
-   in the retail engagement was a concrete violation of this** — the masked dates were silently
-   re-injected as $0 revenue, which taught BSTS a spurious "winter ↔ $0" relationship. See "The
+   assume the mask removes dates at random with respect to the residual structure. **The zero-fill bug is a concrete violation of
+   this** — masked dates silently
+   re-injected as 0 revenue, teach BSTS a spurious "winter ↔ 0" relationship. See "The
    Data-Prep Zero-Injection Trap" section above for the case study. If you're doing anything
    more sophisticated than "drop the rows", verify the mask actually reached the model input.
 6. **Randomization-test exchangeability.** Any permutation / date-shuffled placebo test
@@ -1567,7 +1511,7 @@ mean it that way or not.
 The honest response is:
 
 1. **Diagnose the failure** before reacting. Two cheap follow-ups, each ~50 fake-window fits
-   (~$0.05 on Cloud Run using the existing placebo handler — do NOT write a new handler):
+   (cheap on Cloud Run using the existing placebo handler — do NOT write a new handler):
 
    - **Training-length-matched permutation** — for a failing date-shuffled test, re-run with
      fake training windows constrained to match the real fit's training length (e.g.
@@ -1599,91 +1543,66 @@ The honest response is:
    2014] argue convincingly that for single-unit, short-window interventions, the relevant
    errors are wrong sign (Type-S) and wrong magnitude (Type-M), not false positive. A
    "statistically significant" effect in a low-power regime is likely to have both problems.
-4. **Report the multi-method ensemble as a range, not a point.** If RDiT says $122K, BSTS
-   HMC says $228K, and Prophet says $272K, your headline is "$122K–$272K with a median
-   around $222K" — not "$228K per BSTS". The dispersion is itself information.
+4. **Report the multi-method ensemble as a range, not a point.** If RDiT says +4%, BSTS
+   HMC says +7%, and Prophet says +9%, your headline is "+4% to +9% with a median
+   around +7%" — not "+7% per BSTS". The dispersion is itself information.
 5. **Be explicit about which spec is doing the heavy lifting.** If the headline depends on
-   selecting the lowest-p spec from a 224-spec grid, call that out. "Best spec in a
+   selecting the lowest-p spec from a large grid, call that out. "Best spec in a
    pre-registered grid" is defensible; "best spec we could find" is not.
 
 ### Worked example: Diagnose, don't demote on a real canonical spec
 
-The "Diagnose, don't demote" protocol above is abstract; here's what it looks like in practice
-on a real engagement's canonical spec (a UK retailer, post-Issue-#51). The spec is a 24-covariate
-`mask_nov_jan` BSTS HMC weekly model on a 2-year pre-period, evaluated on a 4-week intervention
-window.
+The protocol above is abstract; here is its shape on one canonical spec with a masked, two-year
+pre-period and a four-week intervention window.
 
 **The four tests disagreed:**
 
-| Test | Value | What it says |
+| Test | Result | What it says |
 |---|---|---|
-| Model posterior predictive p | **0.005** | "Very strong" (subject to the BSTS calibration caveats above) |
-| Rolling-placebo backtest | **rank 0.94, empirical p 0.06** | "Clean PASS" |
-| Date-shuffled randomization (full range) | **p = 0.47** (Phipson-Smyth) | "Complete FAIL" |
-| Specification grid (224 mask-mode specs) | **208/208 valid specs directional positive**, top 10 per mode cluster $199K–$226K with model p < 0.025 | "Robust across alternatives" |
+| Model posterior predictive p | very small | "Very strong" (subject to the calibration caveats above) |
+| Rolling-placebo backtest | high rank | Pass |
+| Date-shuffled randomization (full range) | large p | Fail |
+| Specification grid | every valid spec positive | Robust across alternatives |
 
 Three tests pass, one fails. The temptation is to either spec-shop to a spec that passes all
 four, or demote the date-shuffled test as "low power" without evidence. Both are shortcuts.
-Instead, run the two cheap diagnostics (~$0.10 total):
+Instead, run the two cheap diagnostics:
 
 **Diagnostic 1 — Training-length-matched permutation.** Re-run the date-shuffled test with fake
-fit lengths constrained to match the real ~720-day training window. Result: **p improved from
-0.47 to 0.29**. The training-length confound explains ~60% of the original p-gap, but the test
-still doesn't pass 0.10 — so the canonical spec has *some* genuine residual difficulty with
-random treatment dates, but the original 0.47 was substantially inflated by short-window
-placebos. Partial artefact, partial residual.
+fit lengths constrained to match the real training window. Here the p-value fell but still did not
+pass: training length explained part of the failure, not all of it.
 
 **Diagnostic 2 — Mask-off rolling placebo.** Re-run the rolling backtest with `mask_mode=None`
-to test the theoretical concern that a masked pre-period biases the rolling-placebo distribution
-in a favourable direction. Result: **rank stayed at 0.94** (byte-identical to the masked
-version). The theoretical mask-interaction bias is empirically zero in this data. The reviewer's
-concern was worth testing — but the test refuted it.
+to test whether a masked pre-period biases the rolling-placebo distribution in a favourable
+direction. Here the rank did not move, so that concern did not apply to this data.
 
 **Bias-vs-variance decomposition of the date-shuffled placebos.** Binned by training-window
-length, the fake-effect SD went from ~$138K at <1-year windows to ~$73K at 1.5-2-year windows,
-while the mean stayed near zero in all bins. This is *low bias, high variance* — estimator
-variance drops with training length, consistent with the training-length-matched diagnostic. No
-level-shift signature.
+length, the spread of fake effects shrank as training length grew, while the mean stayed near zero.
+That is *low bias, high variance*, not a level shift.
 
-**The resolution:** lead the client-facing story with the **224-spec grid robustness** — that's
-the strongest single signal, and it's the only one that doesn't share the single-spec failure
-modes. The rolling placebo is clean supporting evidence (PASS, and the mask-off diagnostic
-rules out the mask-interaction story). The date-shuffled test is an honest limitation that the
-training-length-matched diagnostic partially explains but doesn't fully dissolve. All three
-appear in the methodology footnote.
+**The resolution:** lead the client-facing story with the **spec grid robustness**. The rolling
+placebo is supporting evidence. The date-shuffled test is an honest limitation that the matched
+diagnostic partly explains but does not remove. All three appear in the methodology footnote.
 
 **The anti-pattern would have been:** (a) spec-shop to a spec that passes date-shuffled, or
 (b) drop the date-shuffled test from the methodology because "it's known to be low power". Both
-hide information the client should see. The diagnostic protocol keeps all four tests in the
-story, adds empirical context for the one that failed, and lets the spec grid carry the primary
-inferential load.
+hide information the client should see.
 
-### Diagnostic cost is tiny; run them before you rewrite the story
+### Run the cheap diagnostic before you rewrite the story
 
 When a reviewer raises a theoretical concern about a methodology choice ("the mask introduces
-bias", "the training length is confounding the null", "the placebo distribution is misspecified"),
-the right response is **not** to rewrite the client-facing framing around the theoretical concern.
-The right response is to **run the cheapest diagnostic that would directly test the claim**
-before rewriting anything. Typical cost: ~50 fake-window fits = ~$0.10 on Cloud Run using the
-existing placebo handler. Typical turnaround: 20 minutes.
+bias", "the training length is confounding the null"), do not rewrite the client-facing framing
+around it yet. First run the cheapest diagnostic that would directly test the claim.
 
-Design rules for a diagnostic run:
+1. **Pick the single strongest claim** the reviewer raised. Don't run a sweep.
+2. **Change exactly one factor** between the diagnostic and the real test.
+3. **Reuse your existing placebo runner** with a different list of windows (regular intervals,
+   rolling origins, training-length-matched shuffles, mask off) rather than writing a new one.
+4. **Put the diagnostic number and the real number in one row of the same table**, so the reader can
+   judge whether the concern matters at the effect size you care about.
 
-1. **Pick the single strongest theoretical claim** raised by the reviewer. Don't run a sweep.
-2. **Design the cheapest fake-scenario that would directly test it** — the null the diagnostic
-   explores should differ from the real test by *exactly one* controlled factor.
-3. **Reuse the existing `_run_sca_placebo_task` handler** with a custom `placebo_windows` list
-   rather than adding a new Cloud Run task type (the `SCA_PLACEBO_MODE=1` handler accepts
-   arbitrary in-time placebo designs as config — regular intervals, rolling-origin strides,
-   training-length-matched shuffles, mask-off variants). No Docker rebuild required.
-4. **Compare the diagnostic number against the real number in a single row of the same table**,
-   so the reader can judge whether the theoretical concern actually manifests at the effect
-   size you care about.
-
-Theoretical concerns without empirical tests attached are speculation. Diagnostics turn them
-into evidence — either they confirm the concern (and the methodology framing needs to change)
-or they refute it (and you can tell the reviewer "we tested that specifically, here's the
-number"). Cheap enough that there's no excuse not to.
+Either the diagnostic confirms the concern and the framing has to change, or it does not and you can
+show the reviewer the number.
 
 ### Common implementation gotchas for the placebo rank
 
@@ -1709,10 +1628,9 @@ near-zero symmetric (median close to zero, roughly balanced positive/negative ta
 conventions can move the rank by ~0.05–0.10. Pick **signed** and use it everywhere —
 particularly when reporting the median:
 
-- **Signed median**: `np.median(placebos)` — what `compute_placebo_rank` uses; e.g. $12K on a
-  post-fix distribution
+- **Signed median**: `np.median(placebos)` — what `compute_placebo_rank` uses
 - **Absolute median**: `np.median(np.abs(placebos))` — a *different* summary of the same
-  distribution; e.g. $77K on the same data
+  distribution, which can be several times larger
 
 If you accidentally show one number in the rank computation and the other in the accompanying
 median annotation, expert readers will spot the inconsistency and lose trust in the whole
@@ -1722,17 +1640,17 @@ methodology section. Match conventions across every number in the deliverable.
 `target=revenue` and `target=log1p(revenue)` variants, expect log-target specs on short masked
 pre-periods (e.g. `mask_nov_jan` with a 2-year pre-period) to occasionally collapse: the
 counterfactual fit becomes nearly identity on the masked training data, and the effect
-estimate lands near zero (often ~$1). These are not "winners with tight CIs" — they're
+estimate lands near zero. These are not "winners with tight CIs" — they're
 degenerate specifications where the model couldn't find anything to fit.
 
 **Filter before downstream placebo/backtest runs:**
 
 ```python
 # In submission code, before writing the spec list to GCS
-valid_specs = [s for s in specs if abs(s["effect"]) >= min_abs_eff]  # default $1000
+valid_specs = [s for s in specs if abs(s["effect"]) >= min_abs_eff]
 ```
 
-A reasonable default is `min_abs_eff = $1000` (tuned to the revenue scale). Apply at the
+Set `min_abs_eff` far below any effect that would matter on your revenue scale. Apply at the
 submission boundary so the original SCA run remains complete for diagnostic purposes; document
 the filtered-out specs with a one-line "degenerate log-target on masked pre-period" in the
 methodology footnote rather than silently dropping them.
@@ -1742,7 +1660,7 @@ methodology footnote rather than silently dropping them.
 When the four tests give genuinely conflicting signals — model-p tight, rolling placebo PASS,
 date-shuffled randomization FAIL, spec grid robust — **do not** promote any single test to
 "primary" and the rest to "fallback". Single tests share single-spec failure modes: the
-canonical model-p inherits BSTS's posterior-predictive conservatism (lesson above), the rolling
+canonical model-p depends on the model being calibrated, the rolling
 placebo inherits recent-pre-period assumptions, the date-shuffled test inherits exchangeability
 and training-length assumptions.
 
@@ -1789,8 +1707,8 @@ can deliver. Quick swap list:
 | "48 of 50 placebos below the real" | "Rolling placebo empirical p-value ≈ 0.04" (give both; clients understand p-values) |
 | "The canonical spec is permutation-fragile" | "The canonical spec fails the date-shuffled randomization test; the multi-method ensemble is the stronger summary" |
 | "Lead with the best spec" | "We report a multi-method ensemble because a single point estimate understates uncertainty" |
-| "Median placebo effect: $77K" | "Median placebo effect (signed): $12K. (Do NOT mix with $77K, which is the median of |placebo| — a different quantity.)" |
-| "Spec curve analysis validates the effect" | "224-spec robustness grid: 208 valid specs, all directional positive, top 10 per mask mode $199K-$226K" (give the counts, not just the word "validates") |
+| "Median placebo effect: [median of \|placebo\|]" | "Median placebo effect (signed): [value]. Do not mix it with the median of \|placebo\|, a different quantity." |
+| "Spec curve analysis validates the effect" | "[N]-spec robustness grid: [n] valid specs, [k] with a positive effect" (give the counts, not just the word "validates") |
 | "The placebo test was low-powered so we dropped it" | "The placebo test was low-powered and the training-length-matched diagnostic shows [quantitative result]; we keep it in the methodology with empirical context rather than drop it" |
 
 ### When in doubt: the multi-method ensemble is the honest summary
@@ -1806,8 +1724,8 @@ robustness checks:
 
 When both agree (spec grid robust AND methods converge directionally with bounded magnitude
 spread), the conclusion is as robust as BSTS methodology currently allows. When the spec grid
-is robust but the methods disagree, report the disagreement *as the dispersion* — "$122K-$272K
-with a median around $222K" — rather than picking a favourite. When the spec grid itself
+is robust but the methods disagree, report the disagreement *as the dispersion* — "+4% to +9%
+with a median around +7%" — rather than picking a favourite. When the spec grid itself
 disagrees directionally, that's evidence against the effect, not for it.
 
 The current skill's Step 4 already mandates dual-method analysis; extend this to **at least
@@ -1825,11 +1743,12 @@ Key reference material (covariate benchmarks, method selection tables, pre-perio
 leave-one-out analysis, Cloud Run batch setup) has been moved to reference files to keep the
 main skill focused on the pipeline steps. Quick pointers:
 
-- **Covariate benchmarks:** organic_sessions (r=0.86) is the safest control; paid_sessions (r=0.89) requires contamination check
-- **Short campaigns:** RDiT is the lead method for <7 day campaigns; conformal CIs are 61% tighter than Bayesian
-- **Pre-period sensitivity:** Jan 6 post-Christmas start is a reliable UK retail default (-27% CI width)
-- **Masking vs truncating:** Mask BF-Jan 5 both years achieves -58% CI width; always verify temporal scope
+- **Covariate benchmarks:** organic_sessions is usually the safest control; paid_sessions requires a contamination check
+- **Short campaigns:** RDiT is the lead method for <7 day campaigns; also show conformal CIs
+- **Pre-period sensitivity:** test a post-Christmas start (Jan 6) against the full history
+- **Masking vs truncating:** check that masked days reach the model as missing; always verify temporal scope
 - **Leave-one-out:** More covariates is not always better; test by dropping each one
+- **Many fits:** [references/cloud_run.md](references/cloud_run.md) runs them on Cloud Run Jobs
 
 ## Reference: Environment & Dependency Gotchas
 
@@ -1837,7 +1756,7 @@ main skill focused on the pipeline steps. Quick pointers:
 
 - **numpy conflict:** tfcausalimpact (numpy<2) and CausalPy (numpy>=2) cannot coexist. Run in separate scripts.
 - **CausalPy macOS:** Requires `cores=1` in sample_kwargs (multiprocessing fork issue).
-- **CausalPy short windows:** Fails with xarray `Dimension(s) 'draw', 'chain' do not exist` on <7 day treatment windows. Skip CausalPy and use RDiT as lead method.
+- **CausalPy short windows:** the xarray `Dimension(s) 'draw', 'chain' do not exist` error is the v0.4+ `InferenceData` change, not the window length. See the reference file for the three fixes.
 - **Weather API:** Open-Meteo, free, no key. Use `curl -sk` for corporate SSL proxies.
 - **Python version:** Always use `python3 -m pip install` to avoid version mismatch.
 

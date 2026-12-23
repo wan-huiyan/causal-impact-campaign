@@ -1,0 +1,6 @@
+SIMULATED no-effect data. Share of runs with p <= 0.05 (should be 5%).
+4000 runs, 99 shuffles each.
+
+  function                      all runs   negative effects only
+  before 2.5.0 (one tail)          10.5%                    9.6%
+  current (both tails)              5.2%                    4.1%

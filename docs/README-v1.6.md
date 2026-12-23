@@ -1,5 +1,8 @@
 # Causal Impact Campaign
 
+> **Archived README from version 1.5.** Kept for history. For current advice see the
+> [README](../README.md). The masking advice it gave was built on a data-preparation bug.
+
 A [Claude Code](https://claude.com/claude-code) skill that measures the causal impact of an intervention on a time series metric using Bayesian structural time series — with 9-method validation, Specification Curve Analysis (440-spec robustness sweep), permutation testing, and client-ready deliverables.
 
 ![Demo output — causal impact analysis summary](docs/demo-output.png)
@@ -47,7 +50,8 @@ The skill auto-triggers when you mention "causal impact", "campaign uplift", "di
 
 Or clone directly:
 ```bash
-git clone https://github.com/wan-huiyan/causal-impact-campaign.git ~/.claude/skills/causal-impact-campaign
+git clone --depth 1 https://github.com/wan-huiyan/causal-impact-campaign.git /tmp/causal-impact-campaign
+mkdir -p ~/.claude/skills && cp -R /tmp/causal-impact-campaign/plugins/causal-impact-campaign ~/.claude/skills/causal-impact-campaign
 ```
 
 ### Cursor
@@ -57,7 +61,8 @@ mkdir -p .cursor/rules
 # Create .cursor/rules/causal-impact-campaign.mdc with SKILL.md content + alwaysApply: true
 
 # Or global install
-git clone https://github.com/wan-huiyan/causal-impact-campaign.git ~/.cursor/skills/causal-impact-campaign
+git clone --depth 1 https://github.com/wan-huiyan/causal-impact-campaign.git /tmp/causal-impact-campaign
+mkdir -p ~/.cursor/skills && cp -R /tmp/causal-impact-campaign/plugins/causal-impact-campaign ~/.cursor/skills/causal-impact-campaign
 ```
 
 ## The Problem
@@ -84,26 +89,11 @@ This skill constructs a Bayesian counterfactual ("what would have happened witho
 | 7. Interpret | Client-ready narrative with honest uncertainty communication |
 | 8. Deliver | Interactive HTML explorer + spec curve chart + standalone report |
 
-## The Journey: p~0.22 to p<0.05
-
-Every causal analysis follows the same pattern: a promising-but-not-significant first result, then systematic improvements that either find the real signal or confirm there isn't one. Here's what that looks like:
-
-| Step | p-value | Key insight |
-|---|---|---|
-| Original spec | 0.223 | Solid foundation — correct direction |
-| Exclude high-variance period from pre-period | 0.163 | -27% CI width. Seasonal variance was the dominant noise |
-| Multi-modal holiday intensity (v2) | 0.140 | 6-component curve (r=0.828) beats single Gaussian (r=0.632) |
-| Remove contaminated covariate | ~0.06 | Biggest single improvement — was absorbing the effect |
-| Add weather + clean spec | 0.039 | Significant at p<0.05 — but only 1 of 48 experiments |
-| **Mask winter sale periods** | **0.047** | **Masking Nov-Jan both years: CV 58%→24%, 12/12 specs positive** |
-
-**The meta-lesson:** The path to significance was dominated by **removing** things, not adding them. The masking breakthrough — excluding high-variance winter sale periods while preserving the full annual cycle — was the single biggest improvement, turning a fragile single-spec result into robust multi-spec evidence.
-
 ## What This Catches
 
 ### Strategic traps (these save weeks)
 
-- **Contaminated covariates silently absorb causal effects.** A covariate correlated with both the outcome *and* the intervention timing absorbs the effect you're trying to measure — making a real p<0.05 result look like p=0.187. The skill runs a safety audit (correlation + intervention change) and flags INCLUDE/CAUTION/SKIP per covariate.
+- **Contaminated covariates silently absorb causal effects.** A covariate correlated with both the outcome *and* the intervention timing absorbs the effect you're trying to measure — making a clear effect look inconclusive. The skill runs a safety audit (correlation + intervention change) and flags INCLUDE/CAUTION/SKIP per covariate.
 - **Before/after isn't causation.** Without a counterfactual, "accidents dropped 15%" could be weather, seasonality, or regression to the mean. The skill constructs a Bayesian synthetic control and measures the gap with proper uncertainty.
 - **Single-method fragility.** One p-value from one method doesn't convince stakeholders (or reviewers). The skill runs two independent methods (BSTS + RDiT) — agreement between them is stronger evidence than any single result.
 - **Overclaiming kills credibility.** Presenting a marginal result as definitive, or a short campaign as conclusive, damages trust. The skill estimates minimum detectable effect upfront and uses calibrated language ("likely" not "definitely" for 90-95% probability).
@@ -114,7 +104,7 @@ Every causal analysis follows the same pattern: a promising-but-not-significant 
 
 ### Methodological traps (these save hours)
 
-- **High-variance pre-periods inflate confidence intervals.** Seasonal peaks in the pre-period add noise the model can't explain. Masking them (keeping dates but excluding from training) preserves annual cycle while dropping CV from 58% to 24%.
+- **High-variance pre-periods inflate confidence intervals.** Seasonal peaks in the pre-period add noise the model can't explain. If you mask them, masked days must reach the model as missing, not zero.
 - **Wrong model class for the study design.** WeightedSumFitter (synthetic control) doubled sigma on single-unit ITS data. The skill selects the right CausalPy model class for your design.
 - **Overfitting with unnecessary features.** Fourier terms need 2+ annual cycles; sin/cos DoW is redundant with nseasons=7. More features ≠ better counterfactual.
 - **RDiT bandwidth sensitivity.** RDiT results can flip between significant and not-significant depending on bandwidth choice. The skill now tests 4 bandwidths (7, 14, 21, 28 days) and reports the sensitivity table.
@@ -127,7 +117,7 @@ The skill generates a **single self-contained HTML file** the client opens in th
 - **Switch model specifications** — dropdown selector updates all metrics live (headline $, p-value, CI, confidence badge)
 - **Explore the counterfactual chart** — zoom, pan, hover for daily values on the observed vs predicted revenue timeline
 - **Compare methods** — click between BSTS, RDiT, CausalPy, and Conformal to see effect estimates with CI error bars
-- **Drill into the mechanism** — decomposition cards show Conversion Rate (+14%), Transactions (+19%), AOV (+0.7%)
+- **Drill into the mechanism** — decomposition cards show Conversion Rate, Transactions, AOV
 - **Check persistence** — tabbed view of during-promo vs after-promo daily effects, plus paid vs organic channel split
 
 The client explores robustness themselves rather than trusting a static summary. When they toggle between 12 model specifications and see the uplift stay positive across all of them, that's more convincing than any single p-value.
@@ -159,41 +149,41 @@ The SCA replaces "we found p<0.05" with "across 440 specifications, the median e
 | Technique | Impact | How |
 |---|---|---|
 | **Combined covariate safety audit** | Removed significant bias | Checks both correlation AND intervention safety → INCLUDE/CAUTION/SKIP |
-| **Masked pre-periods** | CV 58%→24%, p<0.05 | Mask winter sale windows instead of truncating — preserves annual cycle |
-| **Pre-period exclusion of high-variance events** | -27% CI width | Start after seasonal peaks to avoid variance inflation |
-| **Multi-modal holiday intensity (v2)** | r: -0.024→0.828 | 6-component curve: main peak, secondary peak, ramp, shoulder, baseline, post-event |
+| **Masked pre-periods** | Narrower intervals | Mask winter sale windows; masked days must be missing, not zero |
+| **Pre-period exclusion of high-variance events** | Narrower intervals | Start after seasonal peaks to avoid variance inflation |
+| **Multi-modal holiday intensity (v2)** | Fits peaks better than a flag | 6-component curve: main peak, secondary peak, ramp, shoulder, baseline, post-event |
 | **RDiT (Regression Discontinuity in Time)** | Achieved significance | Local boundary comparison — best method for interventions <7 days |
-| **Conformal prediction intervals** | 61% tighter CIs | Distribution-free intervals from pre-period residual quantiles |
+| **Conformal prediction intervals** | Model-free intervals | Distribution-free intervals from pre-period residual quantiles |
 | **Effect decomposition** | Identified primary lever | Separate CausalImpact on sub-metrics reveals which lever moved |
-| **Post-intervention persistence** | 66% effect persisted | Full-period analysis showed effect continued weeks post-intervention |
-| **Weather covariates** | -3.2% CI width | Open-Meteo API — exogenous, always safe |
+| **Post-intervention persistence** | Shows whether the effect lasts | Full-period analysis |
+| **Weather covariates** | Slightly narrower intervals | Open-Meteo API — exogenous, always safe |
 
 ### What didn't work (and why)
 
 | Technique | Hypothesis | Result | Lesson |
 |---|---|---|---|
-| Fourier annual seasonality (k=1..4) | Capture yearly patterns | +0.9% CI (worse) | Needs 2+ annual cycles; insufficient data |
+| Fourier annual seasonality (k=1..4) | Capture yearly patterns | Worse | Needs 2+ annual cycles; insufficient data |
 | sin/cos day-of-week encoding | Capture full weekly cycle | Redundant with nseasons=7 | tfcausalimpact already models DoW internally |
-| CausalPy WeightedSumFitter | SC-style weighted combination | sigma doubled | Wrong model class for single-unit ITS |
-| Holiday intensity v3 (improved post-event) | Better post-peak fit | r dropped 0.828→0.795 | Post-peak is tiny fraction of data |
-| Paid share ratio covariate | Media intensity signal | r=0.14, no improvement | Low correlation, added noise |
+| CausalPy WeightedSumFitter | SC-style weighted combination | Much noisier | Wrong model class for single-unit ITS |
+| Holiday intensity v3 (improved post-event) | Better post-peak fit | Worse fit | Post-peak is tiny fraction of data |
+| Paid share ratio covariate | Media intensity signal | No improvement | Low correlation, added noise |
 
 ## Key Lessons Encoded
 
 **Strategic** (apply to any causal analysis):
 - **Subtract before you add** — removing contaminated covariates and high-variance pre-periods beats adding more features
-- **Mask, don't truncate** — masking high-variance windows preserves the annual cycle while removing noise. In one engagement, this dropped CV from 58% to 24%
+- **Masked days must be missing, not zero** — check the model input
 - **Contaminated covariates silently absorb causal effects** — always run a safety audit (correlation + intervention change)
 - **Two methods > one** — cross-method agreement provides stronger evidence than any single p-value
 - **Honest uncertainty builds client trust** — never claim statistical significance you don't have
-- **Run many specs, report all of them** — 12/12 positive specs is stronger evidence than 1/1 significant
+- **Run many specs, report all of them** — many specs that agree are stronger evidence than one significant spec
 
 **Tactical** (specific techniques):
 - **Binary flags can't capture magnitude** — use multi-modal intensity curves for seasonal peaks
 - **RDiT beats BSTS for short interventions** — local boundary comparison achieves significance where global BSTS can't
-- **Conformal CIs are 61% tighter than Bayesian** — distribution-free uncertainty as a sanity check
+- **Conformal CIs** — distribution-free uncertainty as a sanity check
 - **nseasons=7 makes DoW redundant, but nseasons=14 needs it** — sin/cos is redundant with weekly seasonality but essential with biweekly
-- **Cloud Run for parallel BSTS** — 440 specs in ~6 min vs hours sequential, ~$0.50 total
+- **Cloud Run for parallel BSTS** — many specs at once instead of hours one after another
 - **Continuous sale intensity > binary flag** — MAD z-scores naturally weight major sales (z~5) higher than small promos (z~2.6)
 - **Weather interactions encode consumer behaviour** — `precip x sale_intensity` = "friction x intent"
 - **Masking and trimming are mutually exclusive** — both solve holiday variance, don't cross them in a sweep
@@ -266,7 +256,7 @@ The skill verifies before delivering results:
 
 ## Origin
 
-Built from real causal inference methodology applied to time series analysis. The methodology, covariate engineering, validation framework, and interpretation patterns are battle-tested on real data. The journey from non-significance to p<0.05 is documented in the SKILL.md.
+Built from real causal inference methodology applied to time series analysis. The methodology, covariate engineering, validation framework, and interpretation patterns are battle-tested on real data. The case study is in [case-study.md](case-study.md).
 
 ## Roadmap
 
@@ -293,7 +283,7 @@ These skills form a complete causal inference toolkit when used together:
 
 | Version | Changes |
 |---------|---------|
-| 1.5.0 | Masked pre-periods (CV 58%→24%, p<0.05), Cloud Run parallel execution (12 specs in 15 min), 12-spec sensitivity grid (3 covariate bundles x 4 pre-period options), updated journey to p<0.05 |
+| 1.5.0 | Masked pre-periods, Cloud Run parallel execution, sensitivity grid |
 | 1.4.0 | Multi-method pipeline gotchas (fake p-values, probability range inflation, internal doc drift), RDiT bandwidth sensitivity table, updated Claim Framing Guide with systematic rerun derivation, eval suite + composability (schliff 61→75.5) |
 | 1.3.0 | Claim Framing Guide from adversarial review — specification search warnings, scorecard consistency rules, Bayesian posterior framing |
 | 1.2.0 | Interactive HTML explorer with Plotly.js — spec selector, method comparison cards, decomposition, persistence/channel tabs |
