@@ -28,17 +28,13 @@ model=cp.pymc_models.LinearRegression(
 
 **Status:** The "Dimension(s) 'draw', 'chain' do not exist" failure was misdiagnosed
 in earlier versions of this skill. The actual cause is the v0.4+ `InferenceData`
-API change (see `SKILL.md` Step 4 → Method 2 → "CausalPy v0.4+ wrapper debugging"),
-not the treatment window length. A 4-day intervention runs cleanly with the fixed
-wrapper — empirically verified on a real client engagement (4-day promo, masked
-pre-period, 6 covariates, 0 NUTS divergences, matches sklearn OLS on the same
-formula to ~$2K on revenue of hundreds of thousands per day).
+API change, not the treatment window length. A 4-day intervention runs with a fixed wrapper.
 
-**What to do instead:** Apply the three-bug wrapper fix in `SKILL.md` Step 4
-(InferenceData unwrap + pre-period z-score standardisation + post-window upper
-bound). With those in place, CausalPy works on short windows and returns
-estimates that match BSTS / Conformal / Prophet / sklearn OLS to within
-single-digit percent.
+**What to do instead:** make three changes in your wrapper:
+
+1. unwrap the `InferenceData` object that CausalPy v0.4+ returns;
+2. z-score covariates with the pre-period mean and standard deviation only;
+3. stop the post window at its upper bound.
 
 **Note (independent):** RDiT is still the strongest *significance-test* choice for
 short campaigns (≤ 5 days) because the local-linear bandwidth narrows to roughly
@@ -50,7 +46,7 @@ That's a method-selection point about statistical power, not a CausalPy bug.
 Best free source for daily weather covariates. No API key needed.
 
 ```bash
-curl -sk "https://archive-api.open-meteo.com/v1/archive?latitude=51.5074&longitude=-0.1278&start_date=2024-10-01&end_date=2026-03-15&daily=temperature_2m_mean,precipitation_sum&timezone=Europe/London"
+curl -sk "https://archive-api.open-meteo.com/v1/archive?latitude=YOUR_LAT&longitude=YOUR_LON&start_date=2024-10-01&end_date=2026-03-15&daily=temperature_2m_mean,precipitation_sum&timezone=YOUR_TIMEZONE"
 ```
 
 For recent days not yet in the archive, backfill from the forecast API:

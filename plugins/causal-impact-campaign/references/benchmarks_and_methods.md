@@ -2,31 +2,29 @@
 
 ## Covariate Correlation Benchmarks
 
-From a retail engagement (daily revenue):
+What one daily retail series looked like. Always compute correlations on your own data.
 
-| Covariate | r with Revenue | Notes |
+| Covariate | Correlation with revenue | Notes |
 |---|---|---|
-| paid_sessions | +0.885 | Strong but check intervention safety |
-| organic_sessions | +0.863 | Usually the safest control |
-| xmas_intensity | +0.828 | Multi-modal v2 (BF spike + gift shopping + Boxing Day) |
-| kcp_period_flag | +0.523 | Key consumption period |
-| payday_window_flag | +0.213 | 25th-3rd spending window |
-| holiday_flag | +0.153 | Named public holidays |
-| paid_share | +0.140 | Media intensity ratio |
-| payday_x_weekend | +0.123 | Interaction term |
-| sin_dow / cos_dow | -0.078 / +0.004 | Low standalone but captures weekly cycle |
-| winter_sale_flag | -0.024 | Near-zero — binary flag inadequate for retail peaks |
-
-These are benchmarks, not universals — always compute correlations for the specific client.
+| paid_sessions | Strong | Check intervention safety |
+| organic_sessions | Strong | Usually the safest control |
+| xmas_intensity | Strong | Multi-modal v2 (BF spike + gift shopping + Boxing Day) |
+| kcp_period_flag | Moderate | Key consumption period |
+| payday_window_flag | Weak | 25th-3rd spending window |
+| holiday_flag | Weak | Named public holidays |
+| paid_share | Weak | Media intensity ratio |
+| payday_x_weekend | Weak | Interaction term |
+| sin_dow / cos_dow | Near zero | Low standalone but captures weekly cycle |
+| winter_sale_flag | Near zero | Binary flag inadequate for retail peaks |
 
 ## Method Selection for Short Campaigns
 
-| Method | Result | Key Insight |
-|---|---|---|
-| **BSTS (tfcausalimpact)** | +22%, p=0.21, not significant | Daily variance drowns out short effects |
-| **CausalPy (PyMC)** | Consistent, R2=0.72 | Confirms direction but same significance challenge |
-| **RDiT** | **~+18%, CI excludes zero** | Local boundary comparison avoids global variance |
-| **Conformal CI** | Moderate positive, CI 61% tighter | Distribution-free, no model specification |
+| Method | Behaviour on short campaigns |
+|---|---|
+| **BSTS (tfcausalimpact)** | Daily variance can drown out short effects |
+| **CausalPy (PyMC)** | Useful check on direction; same significance challenge |
+| **RDiT** | Local boundary comparison avoids global variance |
+| **Conformal CI** | Distribution-free, no model specification |
 
 **Key insight:** For short campaigns (< 7 days), RDiT should be the lead method.
 
@@ -38,27 +36,21 @@ spans 2+ years.
 
 ## Pre-period Start Date Sensitivity
 
-| Start Date | Description | Days | CI Width Impact | p-value |
-|---|---|---|---|---|
-| Oct start | Full data (with Christmas) | ~500 | Baseline | ~0.22 |
-| Jan 6 start | Post-Christmas (recommended) | ~420 | -27% | ~0.16 |
-| Feb start | Post-winter-sale | ~390 | -30% | ~0.18 |
-| Mar start | Spring onward | ~360 | -31% | ~0.16 |
-
-### Advanced: Masking high-variance periods
-
-| Approach | Days | CI Width | p-value | Prob+ |
-|---|---|---|---|---|
-| Full (no mask) | 514 | Baseline | ~0.24 | ~76% |
-| Jan 6 start (truncate) | 417 | -29% | ~0.09 | ~92% |
-| **Mask BF-Jan 5 both years** | **410** | **-58%** | **~0.06** | **~94%** |
-| **Mask Nov-Jan both years** | **330** | **-64%** | **~0.05** | **~95%** |
-| Very short (too short) | 52 | -81% | ~0.00 | 100% |
+Run the same spec from several start dates and compare interval width and estimate: full history,
+after Christmas (Jan 6), after the winter sale, and spring onward. A later start often narrows the
+interval.
 
 **Warning:** Very short pre-periods (< 60 days) produce overconfident results.
 
+### Advanced: Masking high-variance periods
+
+Compare no mask, a narrow mask (Black Friday to Jan 5, every year) and a wide mask (Nov-Jan, every
+year). Before reading any result, confirm that masked days reach the model as **missing**, not zero
+(`scripts/prepare_model_data.py`). Figures that used to appear here were computed on zero-filled
+data and have been removed.
+
 **Temporal scope verification:** Always count how many seasonal instances exist and verify
-ALL are handled. Label specs precisely: "masks Christmas 2024 + 2025 (both years)."
+ALL are handled. Label specs precisely: "masks Christmas [year] + [year] (both years)."
 
 ```python
 # Verify temporal scope
@@ -73,21 +65,12 @@ for event_name, month_start, month_end in [('Christmas/winter', 11, 1)]:
 
 ## Leave-One-Out Covariate Sensitivity
 
-| Dropped | p-value | Effect | Verdict |
-|---|---|---|---|
-| None (full model) | 0.07 | Baseline | Baseline |
-| cos_dow | **0.03** | +19% | **Noise — model improves without it** |
-| payday_window_flag | 0.04 | +46% | Marginal |
-| xmas_intensity | 0.055 | — | Helpful but not critical |
-| sin_dow | 0.056 | — | Helpful but not critical |
-| organic_sessions | **0.148** | — | **Critical — model collapses without it** |
+Drop one covariate at a time and record the estimate and p-value. A covariate whose removal
+improves the fit is noise; one whose removal collapses the result is carrying the model.
 
-**Key insight:** More covariates is not always better. cos_dow was noise because nseasons=7
-already captures weekly seasonality internally.
+**Key insight:** More covariates is not always better. With nseasons=7, day-of-week terms are
+redundant.
 
 ## Cloud Run for Batch BSTS Runs
 
-Running 12+ specs locally takes 60+ min. Use Cloud Run Jobs:
-- `--task-timeout=1800s`, `--memory=4Gi --cpu=2`
-- Pass spec key via `SPEC_KEY` env var, data location via `GCS_BUCKET`
-- Typical cost: ~$0.50 for 12 parallel specs, completes in ~15 min
+See [cloud_run.md](cloud_run.md). Pass the spec key and data location to each task.
