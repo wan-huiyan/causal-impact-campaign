@@ -89,8 +89,9 @@ After the data checks, the skill guides two methods (`tfcausalimpact` and Causal
 permutation tests, a specification grid and an honest write-up: see
 [SKILL.md](plugins/causal-impact-campaign/SKILL.md). Many fits can run on
 [Cloud Run Jobs](plugins/causal-impact-campaign/references/cloud_run.md). Related:
-[data-provenance-verifier](https://github.com/wan-huiyan/data-provenance-verifier) checks external
-data files before you use them.
+the data file check in
+[observational-analysis-rigor](https://github.com/wan-huiyan/observational-analysis-rigor) compares external data files with their
+source before you use them.
 
 **Not for:** A/B tests with a randomised control group, multi-touch attribution, forecasting, media
 mix modelling or general dashboards.
