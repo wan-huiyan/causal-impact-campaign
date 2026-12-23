@@ -1,7 +1,7 @@
 # Case study: the path from a first result to a reportable one
 
-The order of work on one campaign analysis. Figures are left out. One step in it turned out to be
-built on a bug; it is marked.
+The order of work on one campaign analysis. One step in it turned out to be built on a bug; it is
+marked.
 
 ## The steps
 

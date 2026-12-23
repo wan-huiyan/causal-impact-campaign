@@ -190,7 +190,7 @@ s = ci.summary_data
 print(f"Cumulative effect: ${s.loc['abs_effect', 'cumulative']:,.0f}")
 print(f"95% CI: [${s.loc['abs_effect_lower', 'cumulative']:,.0f}, ${s.loc['abs_effect_upper', 'cumulative']:,.0f}]")
 print(f"Relative effect: {s.loc['rel_effect', 'average']:.1%}")
-print(f"p-value: {ci.p_value:.4f}")
+print(f"p-value (one tail): {ci.p_value:.4f}, two-sided: {min(1, 2 * ci.p_value):.4f}")
 ```
 
 ---
@@ -293,7 +293,7 @@ scorecard = {
     "Mean 95% coverage >= 80%": (bt_ok["coverage_95"].mean() >= 0.80, f"{bt_ok['coverage_95'].mean():.2%}"),
     "Placebo rank >= 90th %ile": (placebo_rank >= 0.90, f"{placebo_rank:.0%}"),
     "All specs same direction": (pos_share >= (n_ok-1)/n_ok, f"{pos_share:.0%}"),
-    "p-value <= 0.10": (ci.p_value <= 0.10, f"{ci.p_value:.3f}"),
+    "two-sided p <= 0.10": (min(1, 2 * ci.p_value) <= 0.10, f"{min(1, 2 * ci.p_value):.3f}"),
 }
 ```
 
@@ -359,12 +359,12 @@ for name, result in sensitivity_results.items():
         'effect': int(s.loc['abs_effect', 'cumulative']),
         'daily': int(s.loc['abs_effect', 'average']),
         'relative': round(s.loc['rel_effect', 'average'] * 100, 1),
-        'pval': round(result['ci'].p_value, 3),
+        'pval': round(min(1, 2 * result['ci'].p_value), 3),  # two-sided
         'probPos': round((1 - result['ci'].p_value) * 100, 1),
         'ciLow': int(s.loc['abs_effect_lower', 'cumulative']),
         'ciHigh': int(s.loc['abs_effect_upper', 'cumulative']),
-        'sig': result['ci'].p_value < 0.05,
-        'sigLabel': f"p = {result['ci'].p_value:.3f}",
+        'sig': min(1, 2 * result['ci'].p_value) < 0.05,
+        'sigLabel': f"p = {min(1, 2 * result['ci'].p_value):.3f}",
         'preStart': result.get('pre_start', 'Oct 2024'),
         'note': result.get('note', '')
     }

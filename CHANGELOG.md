@@ -11,6 +11,8 @@ Fixed
   pass `missing_day_means_zero=True`.
 - The `tfcausalimpact` p-value was described as two-sided and never zero. It is the smaller tail,
   not doubled, and can be 0.
+- The templates and scorecard compared that one-tail value with two-sided thresholds. They now
+  double it.
 - Masking advice that rested on zero-filled data is removed.
 - A pointer to a CausalPy debugging section that did not exist is replaced by the three fixes.
 - Install by `git clone` left `SKILL.md` one folder too deep.

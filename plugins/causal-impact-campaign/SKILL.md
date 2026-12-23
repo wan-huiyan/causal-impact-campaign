@@ -393,7 +393,7 @@ ci = CausalImpact(data[required_cols], pre_period, post_period, model_args=MODEL
 # Key outputs
 print(ci.summary())
 print(ci.summary(output="report"))
-print(f"p-value: {ci.p_value:.4f}")
+print(f"p-value (one tail): {ci.p_value:.4f}, two-sided: {min(1, 2 * ci.p_value):.4f}")
 ci.plot()
 ```
 
@@ -541,9 +541,7 @@ effects with `abs(real_effect)`, so it counted one tail only. On simulated no-ef
 p ≤ 0.05 in 10.5% of runs; the current function gives 5.2% (`proof/permutation-tails/` in the repo).
 
 **Permutation pitfalls:**
-- Wide masks (mask_nov_jan) inflate model confidence → low BSTS p but high perm p
 - Too many covariates (7+) overfit → use 3-5 orthogonal covariates
-- Weather covariates improve permutation discrimination (help explain variance at random dates)
 - Pre-BF revenue spikes should NOT be masked — they teach the model that spikes can occur naturally
 - NaN from BSTS: apply `raw.replace('NaN', 'null')` before JSON parsing. `gsutil -m cat`
   silently drops NaN-containing objects in streaming decode
@@ -596,7 +594,7 @@ intervals through the pre-period where NO intervention occurred:
 ```python
 # Place 4-day fake windows every 14 days through the pre-period
 # Run the same BSTS spec at each window
-# Count: what fraction detect p < 0.05?
+# Count: what fraction detect two-sided p < 0.05?  For tfcausalimpact: min(1, 2 * ci.p_value) < 0.05
 FPR = n_significant_placebos / n_total_windows
 # Well-calibrated model: FPR ≈ 5% [Eggers et al., 2024]
 # Miscalibrated: FPR >> 5% (model detects "effects" where none exist)
@@ -613,8 +611,9 @@ showed model p=0.000 but the placebo test revealed a false-positive rate several
 nominal 5%: the model was detecting "significant" effects at random dates where nothing
 happened. The cause was a short pre-period (under two months) with 6+ covariates.
 
-**Multi-method placebo FPR — one private daily retail series.** The data and script are not in
-this repo, so treat these as an example, not a benchmark:
+**Multi-method placebo FPR — one daily retail series.** The data and script are not in this repo,
+so treat these as an example, not a benchmark. The BSTS rates counted the library's one-tail
+`p < 0.05`, where a correct model would give about 10%, not 5%:
 
 The miscalibration is **model-class-independent**, not specific to BSTS VI:
 - BSTS VI (variational inference): 41% FPR
@@ -658,6 +657,9 @@ simulation. Our ≥100-day guideline for 6+ covariates is a conservative practit
 supported by the Gils et al. simulation evidence and the EPV literature, but should always be
 verified with a placebo test on the specific dataset.
 
+> **For `tfcausalimpact`, every `p` threshold here means the two-sided `min(1, 2 * ci.p_value)`.**
+> The library value is one tail only (see "Methodology Communication").
+>
 > **If FPR > 10%, the spec is miscalibrated. Do NOT use its p-values for significance claims.**
 > Report the calibrated specs' results instead, even if their p-values are higher.
 
@@ -670,7 +672,7 @@ verified with a placebo test on the specific dataset.
 | Placebo rank | ≥ 90th %ile | Real effect is unusual vs noise |
 | **Pre-period FPR** | **≤ 10%** | **Model p-values are calibrated (not inflated)** |
 | All specs same direction | ≥ (N-1)/N | Result is robust to covariate choice |
-| Primary p-value (BSTS) | ≤ 0.10 | Effect is statistically significant (model-based) |
+| Primary two-sided p (BSTS) | ≤ 0.10 | Effect is statistically significant (model-based) |
 | Date-shuffled p-value (optional) | ≤ 0.10 | Secondary cross-check; conservative on autocorrelated data — prefer the RANK + spec grid |
 
 > **The empirical-null backtest RANK and the pre-period placebo FPR are both REQUIRED;
@@ -913,7 +915,7 @@ const DATA = {                 // every number below is made up
       probPos: 96,
       ciLow: -200,
       ciHigh: 2600,
-      sig: true,            // p < 0.05?
+      sig: true,            // two-sided p < 0.05?
       sigLabel: "p < 0.05",
       preStart: "2025-01-06",
       note: "Human-readable description of this spec"
@@ -1259,16 +1261,15 @@ affected, regardless of its internal architecture:
 | Method | Affected? | What we know |
 |---|---|---|
 | Plain regression on covariates | **YES** | Shown on synthetic data: a fake lift of about +30% |
-| BSTS (tfcausalimpact, variational) | **YES** — differently | Shown on synthetic data: the estimate moved little but the interval became many times wider, so real effects are hidden |
+| BSTS (tfcausalimpact, variational) | **YES** — differently | Shown on synthetic data: the estimate moved little but the interval became many times wider, so a modest real effect would likely be missed (inferred from the width; no planted effect was run) |
 | CausalPy LR (Bayesian regression) | **Expected** — not tested here | A linear fit, like the plain regression |
 | Prophet | **Expected** — not tested here | Fits the zeros as real observations |
 | Conformal VI | **Expected** — not tested here | BSTS backbone plus residual quantiles |
 | **RDiT local linear** | **NO** (if bandwidth doesn't overlap mask) | Uses only a narrow window around the treatment date |
 
 **RDiT is the only bug-independent baseline** when its bandwidth window doesn't overlap any masked
-period. This has a strong implication: if your multi-method comparison shows BSTS/Prophet/CausalPy
-agreeing on a large uplift while RDiT finds almost none, RDiT may be the one reading the
-true signal — the others are all sharing the same bugged input.
+period. If your regression-type models (plain regression, CausalPy) agree on a large uplift while
+RDiT finds almost none, check the prepared data: those models may share the same zero-filled input.
 
 **The "HMC confirms VI" trap:** switching between variational inference and HMC sampling does NOT
 fix this bug. Both samplers train on the same zero-injected dataframe. Apparent "independent
@@ -1643,7 +1644,7 @@ methodology footnote rather than silently dropping them.
 When the four tests give genuinely conflicting signals — model-p tight, rolling placebo PASS,
 date-shuffled randomization FAIL, spec grid robust — **do not** promote any single test to
 "primary" and the rest to "fallback". Single tests share single-spec failure modes: the
-canonical model-p inherits BSTS's posterior-predictive conservatism (lesson above), the rolling
+canonical model-p depends on the model being calibrated, the rolling
 placebo inherits recent-pre-period assumptions, the date-shuffled test inherits exchangeability
 and training-length assumptions.
 
@@ -1739,7 +1740,7 @@ main skill focused on the pipeline steps. Quick pointers:
 
 - **numpy conflict:** tfcausalimpact (numpy<2) and CausalPy (numpy>=2) cannot coexist. Run in separate scripts.
 - **CausalPy macOS:** Requires `cores=1` in sample_kwargs (multiprocessing fork issue).
-- **CausalPy short windows:** Fails with xarray `Dimension(s) 'draw', 'chain' do not exist` on <7 day treatment windows. Skip CausalPy and use RDiT as lead method.
+- **CausalPy short windows:** the xarray `Dimension(s) 'draw', 'chain' do not exist` error is the v0.4+ `InferenceData` change, not the window length. See the reference file for the three fixes.
 - **Weather API:** Open-Meteo, free, no key. Use `curl -sk` for corporate SSL proxies.
 - **Python version:** Always use `python3 -m pip install` to avoid version mismatch.
 

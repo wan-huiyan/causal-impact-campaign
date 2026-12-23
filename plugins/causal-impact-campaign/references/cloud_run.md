@@ -42,7 +42,9 @@ def shuffle_date(candidates, shuffle, seed=42):
 ```
 
 ```python
-# submit.py
+# submit.py  (set BUCKET, spec_ids, n_shuffles and config for your run first)
+import json
+
 from google.cloud import storage
 
 from plan_runs import missing_runs, version_id

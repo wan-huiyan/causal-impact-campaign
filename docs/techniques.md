@@ -1,7 +1,6 @@
 # Key techniques explored
 
-What was tried on a daily retail series. Figures are left out: the data and scripts are not in this
-repo. Treat each row as something to test on your own data.
+What was tried on a daily retail series. Treat each row as something to test on your own data.
 
 ## What helped
 

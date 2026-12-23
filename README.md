@@ -27,8 +27,8 @@ On **synthetic** data, where we set the true effect ourselves (median of 200 dat
 The model here is a plain regression on visits and day of week. **`tfcausalimpact` behaves
 differently.** On three of the same datasets (true effect 0%), zero-filling moved its estimate only
 to between -2.5% and +3.0%, but made the 95% interval about seven times wider (for dataset 1, -29%
-to +36% instead of -5% to +4%), so a real effect would not show. With the days left missing it
-matched the run with no mask. See [`output-bsts.txt`](proof/date-mask/output-bsts.txt).
+to +36% instead of -5% to +4%). Judging by that width, a modest real effect would be missed; we
+did not run a planted effect. With the days left missing it matched the run with no mask. See [`output-bsts.txt`](proof/date-mask/output-bsts.txt).
 
 Reproduce it: [`proof/date-mask/run.py`](proof/date-mask/run.py), output in
 [`output.txt`](proof/date-mask/output.txt).
