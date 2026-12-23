@@ -40,7 +40,7 @@ class CloudRunReference(unittest.TestCase):
         self.assertEqual(len({shuffle_date(days, i) for i in range(80)}), 80)
 
     def test_execute_uses_update_env_vars(self):
-        commands = re.findall(r"gcloud run jobs execute[^\n]*(?:\\\n[^\n]*)*", TEXT)
+        commands = re.findall(r"gcloud run jobs execute(?:[^\n]*\\\n)*[^\n]*", TEXT)
         self.assertTrue(commands)
         for command in commands:
             self.assertNotIn("--set-env-vars", command)
