@@ -1,0 +1,59 @@
+# Changelog
+
+## 2.5.0 (2026-12-23)
+
+**Re-run any permutation p-value and any masked result produced with earlier versions.**
+
+Fixed
+- `compute_permutation_pvalue` compared signed shuffle effects with `abs(real_effect)`, so it
+  counted one tail only. On simulated no-effect data it gave p <= 0.05 in 10.5% of runs; now 5.2%.
+- The data-preparation template wrote 0 into masked days. Masked days now stay missing unless you
+  pass `missing_day_means_zero=True`.
+- The `tfcausalimpact` p-value was described as two-sided and never zero. It is the smaller tail,
+  not doubled, and can be 0.
+- Masking advice that rested on zero-filled data is removed.
+- A pointer to a CausalPy debugging section that did not exist is replaced by the three fixes.
+- Install by `git clone` left `SKILL.md` one folder too deep.
+
+Added
+- `scripts/permutation_pvalue.py` and `scripts/prepare_model_data.py`, with tests.
+- `proof/date-mask/`: synthetic data, script, output and chart for the zero-fill trap.
+- `references/cloud_run.md`: running many fits on Cloud Run Jobs, submitting only what is missing.
+  It replaces the separate `cloud-run-batch-experiment` skill.
+
+Changed
+- The README covers data-preparation traps only. Version history moved here.
+
+## 2.4.0 (2026-06-17)
+
+The date-shuffled randomization test is an optional secondary cross-check, not a required gate; the
+headline statistic is the rolling-backtest empirical-null rank with the spec grid. New guidance for
+intervals that cross zero: equivalence testing for "no effect" claims, estimation-first framing, and
+interrupted time series, launch-date sensitivity and granularity cross-checks.
+
+## 2.3.0 (2026-04-07)
+
+New section "Methodology Communication": the `tfcausalimpact` p-value formula, identification
+assumptions, "three tests, three different questions", "diagnose, don't demote", placebo-rank
+gotchas and a client-language swap table.
+
+## 2.2.0 (2026-04-07)
+
+New section "Data-Prep Zero-Injection Trap".
+
+## 2.1.0 (2026-04-02)
+
+34 eval assertions and trigger keywords for merged content.
+
+## 2.0.0 (2026-04-02)
+
+Merged `permutation-validation` and `bsts-placebo-calibration` into this skill. If you still have
+them installed separately, you can uninstall them.
+
+## 1.6.0 (2026-03-25)
+
+Specification curve analysis, note on variational-inference randomness, 9 methods.
+
+## 1.0.0 (2026-03-15)
+
+First release: dual-method analysis, covariate safety audit, client deliverables.

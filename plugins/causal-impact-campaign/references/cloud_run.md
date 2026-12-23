@@ -54,6 +54,8 @@ runs = missing_runs(spec_ids, n_shuffles, names, version)
 
 # Show this before spending anything (rate: see "Cost" below)
 print(f"{len(runs)} of {len(spec_ids) * n_shuffles} runs missing, version {version}")
+if not runs:
+    raise SystemExit("Nothing to submit")
 
 client.bucket(BUCKET).blob(f"plans/{version}.json").upload_from_string(json.dumps(runs))
 ```

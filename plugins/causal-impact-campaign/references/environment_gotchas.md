@@ -9,6 +9,9 @@ These two packages **cannot coexist** in the same Python environment:
 | `tfcausalimpact` | < 2.0 | <= 2.2 | TensorFlow 2.16 needs numpy 1.x |
 | `CausalPy` | >= 2.0 | >= 3.0 | PyMC/PyTensor needs numpy 2.x |
 
+These pins move: `tfcausalimpact` 0.0.19 ran with numpy 2.4 and pandas 2.2 in December 2026. Check
+what `pip` resolves before relying on the table.
+
 **Workflow:** Run tfcausalimpact first (numpy<2), then `pip install "numpy>=2"`, then run
 CausalPy in a separate script. Never import both in the same process.
 

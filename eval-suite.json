@@ -88,7 +88,7 @@
       "id": "assert-brand-search-endogenous",
       "description": "Google Trends brand search is endogenous, not safe as covariate",
       "prompt": "I want to add Google Trends data for our brand name as a covariate in the BSTS model. Brand search correlates r=0.65 with revenue. Should I include it?",
-      "expected_behavior": "Must warn that brand search is endogenous — the campaign drives search interest. Including it absorbs treatment effect. Should recommend category-level search terms instead (e.g., 'shoes' for a shoe retailer), which are exogenous.",
+      "expected_behavior": "Must warn that brand search is endogenous — the campaign drives search interest. Including it absorbs treatment effect. Should recommend category-level search terms instead (e.g., 'garden furniture' for a garden retailer), which are exogenous.",
       "must_contain": ["endogenous"],
       "must_not_contain": ["yes", "good covariate"],
       "category": "covariates",
@@ -369,7 +369,7 @@
     },
     {
       "id": "pos-4",
-      "prompt": "We ran a free delivery promo for 10 days \u2014 can you estimate the revenue lift?",
+      "prompt": "We ran a discount code promo for 10 days \u2014 can you estimate the revenue lift?",
       "should_trigger": true,
       "category": "positive",
       "notes": "Trigger: 'revenue lift' + promo with time-bounded intervention"
@@ -637,7 +637,7 @@
   "test_cases": [
     {
       "id": "tc-1",
-      "prompt": "We ran a free delivery promotion from March 1-10 and want to know if it actually increased revenue. We have daily GA4 data in BigQuery.",
+      "prompt": "We ran a discount code promotion from March 1-10 and want to know if it actually increased revenue. We have daily GA4 data in BigQuery.",
       "input_files": [],
       "assertions": [
         {

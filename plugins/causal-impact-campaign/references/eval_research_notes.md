@@ -18,7 +18,7 @@ Paper-to-assertion mapping documenting which academic sources support each eval 
 | ID | Assertion | Primary Source | Key Claim |
 |---|---|---|---|
 | `assert-fpr-threshold` | FPR > 10% = miscalibrated | Eggers et al. (2024, AJPS) | "FPR = 5% defines well-calibrated" — a test at α=0.05 should reject exactly 5% of true nulls. |
-| `assert-fpr-all-methods` | FPR inflation is model-class-independent | Skill empirical (session 33); Gils et al. (2022) | BSTS VI 41%, HMC 47%, Prophet 55%, RDiT 51%. Root cause: autocorrelation + seasonal complexity, not inference method. |
+| `assert-fpr-all-methods` | FPR inflation is model-class-independent | Skill empirical; Gils et al. (2022) | BSTS VI 41%, HMC 47%, Prophet 55%, RDiT 51%. Root cause: autocorrelation + seasonal complexity, not inference method. |
 | `assert-pre-period-minimum` | Short pre-period + many covariates = overfit | Peduzzi et al. (1996); Afyouni et al. (2019); Gils et al. (2022) | EPV < 10 threshold. N_eff = N/(1+2Σρ_t) reduces effective sample size. BSTS FDR inflates to ~10% with 6 pre-period obs. |
 | `assert-scorecard-required` | Both permutation AND placebo required | Athey & Imbens (2017); Linden (2018) | Placebo analyses are "standard robustness requirement" for observational causal inference. |
 | `assert-masking-perm-validation` | Masking must be validated with permutation | Skill empirical finding | A masked spec can show a low model p and a high permutation p, because calm data produces low p at random dates too. |

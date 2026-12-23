@@ -538,7 +538,7 @@ from permutation_pvalue import compute_permutation_pvalue
 
 **If you have an earlier copy of this function, re-run its p-values.** It compared signed shuffle
 effects with `abs(real_effect)`, so it counted one tail only. On simulated no-effect data it gave
-p ≤ 0.05 in 10.5% of runs; the current function gives 5.2% (`tests/test_permutation_pvalue.py`).
+p ≤ 0.05 in 10.5% of runs; the current function gives 5.2% (`proof/permutation-tails/` in the repo).
 
 **Permutation pitfalls:**
 - Wide masks (mask_nov_jan) inflate model confidence → low BSTS p but high perm p
@@ -1256,13 +1256,14 @@ by default: re-check results produced with it.
 The bug is at the **data-prep layer**, so every method that consumes the prepped dataframe is
 affected, regardless of its internal architecture:
 
-| Method | Affected? | Why |
+| Method | Affected? | What we know |
 |---|---|---|
-| BSTS VI / HMC (tfcausalimpact) | **YES** — severe | Fits state-space on full pre-period including zero-injected rows |
-| Prophet | **YES** | Fits zeros as real observations; distorts trend + yearly seasonality |
-| CausalPy LR (Bayesian regression) | **YES** — possibly worse | No temporal smoothing; linear fit pulls trend toward zero |
-| Conformal VI | **YES** — severe | BSTS backbone + conformal quantile over pre-period residuals (double hit) |
-| **RDiT local linear** | **NO** (if bandwidth doesn't overlap mask) | Uses only a narrow window around the treatment date — doesn't touch the masked period |
+| Plain regression on covariates | **YES** | Shown on synthetic data: a fake lift of about +30% |
+| BSTS (tfcausalimpact, variational) | **YES** — differently | Shown on synthetic data: the estimate moved little but the interval became many times wider, so real effects are hidden |
+| CausalPy LR (Bayesian regression) | **Expected** — not tested here | A linear fit, like the plain regression |
+| Prophet | **Expected** — not tested here | Fits the zeros as real observations |
+| Conformal VI | **Expected** — not tested here | BSTS backbone plus residual quantiles |
+| **RDiT local linear** | **NO** (if bandwidth doesn't overlap mask) | Uses only a narrow window around the treatment date |
 
 **RDiT is the only bug-independent baseline** when its bandwidth window doesn't overlap any masked
 period. This has a strong implication: if your multi-method comparison shows BSTS/Prophet/CausalPy
@@ -1302,8 +1303,8 @@ print(prepped.loc["2024-10-30":"2025-01-08"])
 
 **If you find this bug in your pipeline:**
 
-- **Option A (quick spike):** Change `d[y_col] = d[y_col].fillna(0)` to leave NaN. Test whether
-  tfcausalimpact / your BSTS library tolerates missing y values. Some state-space libraries do.
+- **Option A (what the template does):** Change `d[y_col] = d[y_col].fillna(0)` to leave NaN.
+  tfcausalimpact 0.0.19 accepted a missing target in our synthetic test. A regression needs those rows dropped.
 - **Option B (clean):** Segmented BSTS fit — split the pre-period into contiguous chunks, fit a
   separate BSTS per chunk, then combine counterfactuals for the post-period. Statistically clean
   but a significant refactor.
@@ -1325,7 +1326,7 @@ mask behaviour by what the MODEL sees, not by what the intermediate dataframe lo
 
 ## Multi-Method Pipeline Gotchas (v1.4.0)
 
-When building a webapp or unified pipeline that runs multiple CI methods:
+When building an app or unified pipeline that runs multiple CI methods:
 
 ### Unified output type
 
