@@ -360,7 +360,9 @@ for name, result in sensitivity_results.items():
         'daily': int(s.loc['abs_effect', 'average']),
         'relative': round(s.loc['rel_effect', 'average'] * 100, 1),
         'pval': round(min(1, 2 * result['ci'].p_value), 3),  # two-sided
-        'probPos': round((1 - result['ci'].p_value) * 100, 1),
+        # p_value is the smaller tail, so the sign of the effect says which side it is
+        'probPos': round(100 * (1 - result['ci'].p_value if s.loc['abs_effect', 'cumulative'] > 0
+                                else result['ci'].p_value), 1),
         'ciLow': int(s.loc['abs_effect_lower', 'cumulative']),
         'ciHigh': int(s.loc['abs_effect_upper', 'cumulative']),
         'sig': min(1, 2 * result['ci'].p_value) < 0.05,

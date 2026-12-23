@@ -33,7 +33,7 @@ def missing_runs(spec_ids, n_shuffles, existing_names, version):
     """Every (spec_id, shuffle) with no result file under this version."""
     pattern = re.compile(rf"results/{version}/spec_(.+)/shuffle_(\d+)\.json$")
     done = {(m[1], int(m[2])) for m in map(pattern.search, existing_names) if m}
-    return [(s, i) for s in spec_ids for i in range(n_shuffles) if (s, i) not in done]
+    return [(s, i) for s in spec_ids for i in range(n_shuffles) if (str(s), i) not in done]
 
 
 def shuffle_date(candidates, shuffle, seed=42):
@@ -62,7 +62,8 @@ if not runs:
 client.bucket(BUCKET).blob(f"plans/{version}.json").upload_from_string(json.dumps(runs))
 ```
 
-Keep `n_shuffles` below the number of candidate dates. One execution takes at most 10,000 tasks, so
+Do not run `submit.py` again while an execution is still going: it rewrites the plan those tasks read.
+Keep `n_shuffles` no higher than the number of candidate dates. One execution takes at most 10,000 tasks, so
 split a longer list.
 
 ## 2. Runner

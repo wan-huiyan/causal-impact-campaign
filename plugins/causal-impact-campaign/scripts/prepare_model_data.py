@@ -17,9 +17,10 @@ def prepare_model_data(df, date_col, target_col, covariates, binary_covariates=N
     keep = [target_col] + [c for c in covariates if c in data.columns]
     data = data[keep].apply(pd.to_numeric, errors="coerce")
     full_idx = pd.date_range(data.index.min(), data.index.max(), freq="D")
+    absent = ~full_idx.isin(data.index)
     data = data.reindex(full_idx)
     if missing_day_means_zero:
-        data[target_col] = data[target_col].fillna(0)
+        data.loc[absent, target_col] = 0
     continuous = [c for c in covariates if c not in binary_covariates and c in data.columns]
     binary = [c for c in covariates if c in binary_covariates and c in data.columns]
     if continuous:

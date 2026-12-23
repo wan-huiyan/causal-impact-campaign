@@ -58,6 +58,10 @@ class CloudRunReference(unittest.TestCase):
         runs = planner()["missing_runs"](["a", "b"], 3, names, "v1")
         self.assertEqual(runs, [("a", 1), ("b", 0), ("b", 1), ("b", 2)])
 
+    def test_number_spec_ids_are_matched_too(self):
+        names = ["results/v1/spec_0/shuffle_0.json"]
+        self.assertEqual(planner()["missing_runs"]([0, 1], 1, names, "v1"), [(1, 0)])
+
     def test_version_changes_when_data_or_config_changes(self):
         version_id = planner()["version_id"]
         with tempfile.TemporaryDirectory() as folder:

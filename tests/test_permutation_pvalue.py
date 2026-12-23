@@ -50,6 +50,11 @@ class PermutationPValue(unittest.TestCase):
     def test_failed_shuffles_are_left_out(self):
         self.assertEqual(compute_permutation_pvalue(2.0, [None, float("nan"), 1.0]), 1 / 2)
 
+    def test_a_failed_real_fit_is_not_reported_as_significant(self):
+        for missing in (None, float("nan")):
+            with self.assertRaises(ValueError):
+                compute_permutation_pvalue(missing, [1.0, 2.0, 3.0])
+
 
 if __name__ == "__main__":
     unittest.main()

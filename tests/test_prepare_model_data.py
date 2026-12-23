@@ -34,6 +34,13 @@ class PrepareModelData(unittest.TestCase):
         out = prepare_model_data(self.masked, "date", "sales", ["visits"], missing_day_means_zero=True)
         self.assertEqual(int((out["sales"] == 0).sum()), 3)
 
+    def test_zero_fill_leaves_unreadable_values_missing(self):
+        frame = self.masked.astype({"sales": object}).reset_index(drop=True)
+        frame.loc[0, "sales"] = "n/a"  # the row is there, so it does not mean zero sales
+        out = prepare_model_data(frame, "date", "sales", ["visits"], missing_day_means_zero=True)
+        self.assertEqual(int(out["sales"].isna().sum()), 1)
+        self.assertEqual(int((out["sales"] == 0).sum()), 3)
+
 
 if __name__ == "__main__":
     unittest.main()

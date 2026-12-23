@@ -14,6 +14,8 @@ Fixed
 - The templates and scorecard compared that one-tail value with two-sided thresholds. They now
   double it.
 - Masking advice that rested on zero-filled data is removed.
+- The report template gave the probability of a positive effect as `1 - p` even when the effect was
+  negative. It now follows the sign.
 - A pointer to a CausalPy debugging section that did not exist is replaced by the three fixes.
 - Install by `git clone` left `SKILL.md` one folder too deep.
 

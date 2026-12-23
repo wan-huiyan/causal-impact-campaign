@@ -1588,6 +1588,22 @@ diagnostic partly explains but does not remove. All three appear in the methodol
 (b) drop the date-shuffled test from the methodology because "it's known to be low power". Both
 hide information the client should see.
 
+### Run the cheap diagnostic before you rewrite the story
+
+When a reviewer raises a theoretical concern about a methodology choice ("the mask introduces
+bias", "the training length is confounding the null"), do not rewrite the client-facing framing
+around it yet. First run the cheapest diagnostic that would directly test the claim.
+
+1. **Pick the single strongest claim** the reviewer raised. Don't run a sweep.
+2. **Change exactly one factor** between the diagnostic and the real test.
+3. **Reuse your existing placebo runner** with a different list of windows (regular intervals,
+   rolling origins, training-length-matched shuffles, mask off) rather than writing a new one.
+4. **Put the diagnostic number and the real number in one row of the same table**, so the reader can
+   judge whether the concern matters at the effect size you care about.
+
+Either the diagnostic confirms the concern and the framing has to change, or it does not and you can
+show the reviewer the number.
+
 ### Common implementation gotchas for the placebo rank
 
 The abstract protocols above assume you're computing the placebo rank correctly. Two
