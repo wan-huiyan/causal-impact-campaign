@@ -71,7 +71,7 @@ Then ask: "Did the promo increase revenue?" It also triggers on "causal impact",
 
 ## Other data-preparation traps the skill checks
 
-These are guidance in the skill. Only the zero-fill trap is demonstrated in this repo.
+Only the zero-fill trap is demonstrated in this repo.
 
 - **A covariate the campaign moved.** Paid sessions, or searches for your brand, rise because of the
   campaign. The model credits them and the effect shrinks.
@@ -81,8 +81,10 @@ These are guidance in the skill. Only the zero-fill trap is demonstrated in this
 - **Stale or partial days.** A feed that stopped early is filled forward as a flat line, and a
   half-loaded last day looks like a drop.
 
-[SKILL.md](plugins/causal-impact-campaign/SKILL.md) opens with these checks, as code you run before
-any model.
+[SKILL.md](plugins/causal-impact-campaign/SKILL.md) opens with code you run before any model. It
+stops on masked days that carry a value and on stale or partial days, and prints how far each
+covariate moved and how many days each year of the mask covers. Judging those two, and switching off
+sale flags, is up to you.
 
 ## Used an earlier version?
 

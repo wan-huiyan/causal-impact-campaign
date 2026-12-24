@@ -83,6 +83,9 @@ Also set `COVARIATES`, `BINARY_COVARIATES`, `PRE_START`, `INTERVENTION_START`, `
 (days your source needs before a day is complete, at least 1) and `MASKED_DAYS` (every day you
 dropped from the history; an empty list if none).
 
+Run the checks first on the raw covariates. Whenever you add or change one (Step 3), put it in `df`
+and in `COVARIATES`, then run all four again: that also rebuilds `data`, which the model runs read.
+
 ### 1. Stale or partial days
 
 A feed that stopped early is filled forward as a flat line, and a half-loaded last day looks like a
@@ -191,7 +194,7 @@ Read the reference when you reach its step, not before.
 | 1. Understand the intervention | The questions below, and the signal-to-noise estimate | — |
 | Data checks | The four checks above, before any model result | [date_mask_trap.md](references/date_mask_trap.md) if any day was dropped |
 | 2. Explore the data | Date ranges, weekly cycle, paid against organic, what changed: traffic, conversion or basket | [data_and_covariates.md](references/data_and_covariates.md) |
-| 3. Engineer covariates | Recipes, then the covariate audit | [data_and_covariates.md](references/data_and_covariates.md), [code_templates.md](references/code_templates.md) |
+| 3. Engineer covariates | Recipes, then the covariate audit, then the four checks again | [data_and_covariates.md](references/data_and_covariates.md), [code_templates.md](references/code_templates.md) |
 | 4. Run the methods | BSTS and CausalPy, RDiT and conformal intervals, sensitivity specs, specification curve, permutation | [modelling.md](references/modelling.md), [environment_gotchas.md](references/environment_gotchas.md) |
 | 5. Validate | Backtests, placebo false-positive rate, scorecard | [validation.md](references/validation.md) |
 | 6. Interpret | What you may claim and how to word it | [interpretation_and_framing.md](references/interpretation_and_framing.md) |
@@ -253,8 +256,8 @@ for name, part in (("week before", week_before), ("campaign", campaign)):
 ```
 
 - Split `sessions` into `paid_sessions` and `organic_sessions`; organic is usually the safest control.
-- Encode day of week as sine and cosine. With `nseasons=7` the model already has it; with
-  `nseasons=14` you need the covariate.
+- Encode day of week as sine and cosine. BSTS with `nseasons=7` already has it; BSTS with
+  `nseasons=14`, CausalPy and other models without built-in seasonality need the covariate.
 - Use a continuous holiday intensity, not a yes/no sale flag: a flag cannot say that Black Friday is
   several times an ordinary sale day.
 - Drop covariates that are constant in the pre-period or more than half missing.
@@ -302,10 +305,11 @@ print(f"p-value (one tail): {ci.p_value:.4f}, two-sided: {min(1, 2 * ci.p_value)
 import causalpy as cp
 
 result = cp.InterruptedTimeSeries(
-    # start at PRE_START, stop when the campaign does; a regression cannot take the missing days
-    data.loc[PRE_START:INTERVENTION_END].dropna(subset=["revenue"]),
+    # t is the trend (calendar days: `data` has one row per day). Start at PRE_START, stop when the
+    # campaign does; a regression cannot take the missing days.
+    data.assign(t=range(len(data))).loc[PRE_START:INTERVENTION_END].dropna(subset=["revenue"]),
     treatment_time=pd.Timestamp(INTERVENTION_START),
-    formula="revenue ~ 1 + " + " + ".join(COVARIATES),
+    formula="revenue ~ 1 + t + " + " + ".join(COVARIATES),
     model=cp.pymc_models.LinearRegression(
         sample_kwargs={"random_seed": 42, "chains": 4, "draws": 2000, "tune": 1000, "cores": 1}
     ),
@@ -412,6 +416,8 @@ notes.
 
 - tfcausalimpact does not converge, or one library will not install: continue with the other method
   and say so in the findings document.
+- Importing `tfcausalimpact` on Python 3.12 gives `No module named 'distutils'`:
+  `python3 -m pip install setuptools`.
 - CausalPy multiprocessing `RuntimeError` on macOS: apply the `cores=1` fix.
 - CausalPy xarray `Dimension(s) 'draw', 'chain' do not exist`: an API change, not a short-window bug
   ([environment_gotchas.md](references/environment_gotchas.md)).

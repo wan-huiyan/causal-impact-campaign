@@ -65,6 +65,16 @@ For recent days not yet in the archive, backfill from the forecast API:
 
 **SSL note:** Corporate proxies may block the API. Use `curl -sk` to bypass.
 
+## Python 3.12: `No module named 'distutils'`
+
+In a new Python 3.12 environment, importing `tfcausalimpact` 0.0.19 (with
+`tensorflow-probability` 0.25.0) failed with this error until `setuptools` was installed
+(December 2026):
+
+```bash
+python3 -m pip install setuptools
+```
+
 ## Python version mismatch
 
 `pip3 install` may install to a different Python version's site-packages. Always use:

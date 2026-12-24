@@ -18,6 +18,7 @@ Added
 Fixed
 - The `CausalPy` example in `SKILL.md` now starts at the pre-period start, ends with the campaign and
   drops missing days.
+- A note for `No module named 'distutils'` when importing `tfcausalimpact` on Python 3.12.
 - The Cursor instructions copied only `SKILL.md`.
 
 ## 2.5.0 (2026-12-23)

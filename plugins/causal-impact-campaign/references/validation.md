@@ -70,7 +70,7 @@ The miscalibration is **model-class-independent**, not specific to BSTS VI:
 - RDiT (local linear regression): 51% FPR
 
 Changing the pre-period length did not remove the problem. (A much higher rate once reported for
-masked pre-periods came from the zero-fill bug described below and has been removed.)
+masked pre-periods came from [the zero-fill bug](date_mask_trap.md) and has been removed.)
 - Guideline: **all the methods tested showed false-positive rates far above 5% on that series.**
   (⚠️ CAVEAT: these were measured in pipelines that may have contained the zero-injection bug.
   Re-measure on your own data, after checking that masked days are missing and not zero.)

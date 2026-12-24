@@ -93,10 +93,9 @@ for a BSTS causal-impact analysis:
 5. **Mask non-informativeness.** If you mask high-variance periods (Nov-Dec, Black Friday), you
    assume the mask removes dates at random with respect to the residual structure. **The zero-fill bug is a concrete violation of
    this** — masked dates silently
-   re-injected as 0 revenue, teach BSTS a spurious "winter ↔ 0" relationship. See "The
-   Data-Prep Zero-Injection Trap" section above for the case study. If you're doing anything
-   more sophisticated than "drop the rows", verify the mask actually reached the model input
-   ([date_mask_trap.md](date_mask_trap.md)).
+   re-injected as 0 revenue, teach BSTS a spurious "winter ↔ 0" relationship. See
+   [the date-mask trap](date_mask_trap.md) for the case study. If you're doing anything
+   more sophisticated than "drop the rows", verify the mask actually reached the model input.
 6. **Randomization-test exchangeability.** Any permutation / date-shuffled placebo test
    additionally requires that fake training windows are exchangeable with the real training
    window. In a rolling-origin sweep this is usually violated — training window length is a
