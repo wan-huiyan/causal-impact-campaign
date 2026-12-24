@@ -11,7 +11,11 @@ main: true lift +10%, paid sessions +25%, 10 datasets
   both checks             +10.3%   +8.9% to +10.6%    +3.5%   +11.8%       9                     9                 9
   masked-days check stopped the zero-filled table: 10 of 10. Covariate rule left out paid_sessions in 10, organic_sessions in 0.
 
-paid moved only 8%: run with the regression only (output.txt)
+paid moved only 8%: true lift +10%, paid sessions +8%, 1 dataset
+                          median       middle half   lowest  highest   close  interval holds truth  interval above 0
+  mask check only          +2.9%    +2.9% to +2.9%    +2.9%    +2.9%       0                     0                 0
+  both checks              +2.9%    +2.9% to +2.9%    +2.9%    +2.9%       0                     0                 0
+  masked-days check stopped the zero-filled table: 1 of 1. Covariate rule left out paid_sessions in 0, organic_sessions in 0.
 
 ads started a week early: run with the regression only (output.txt)
 

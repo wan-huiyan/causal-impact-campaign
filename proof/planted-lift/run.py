@@ -37,10 +37,11 @@ COVARIATES = ["organic_sessions", "paid_sessions"]
 
 # The data settings were fixed before the first fit. Each row: true lift, extra paid traffic
 # during the campaign, days before the campaign that the extra traffic already started, and how
-# many datasets tfcausalimpact gets (the regression gets REGRESSION_DATASETS of each).
+# many datasets tfcausalimpact gets (the regression gets REGRESSION_DATASETS of each). The
+# tfcausalimpact counts are small because each fit is slow; the runs were stopped there for time.
 SCENARIOS = {
     "main": (0.10, 0.25, 0, 10),
-    "paid moved only 8%": (0.10, 0.08, 0, 0),
+    "paid moved only 8%": (0.10, 0.08, 0, 1),
     "ads started a week early": (0.10, 0.25, 7, 0),
     "campaign did nothing": (0.0, 0.25, 0, 0),
 }
@@ -238,7 +239,7 @@ def summarise(rows, model, versions=""):
             lines += [f"{scenario}: NOT RUN", ""]
             continue
         early = f", extra paid traffic from {early_days} days before" if early_days else ""
-        lines.append(f"{scenario}: true lift {lift:+.0%}, paid sessions {paid_jump:+.0%}{early}, {len(got)} datasets")
+        lines.append(f"{scenario}: true lift {lift:+.0%}, paid sessions {paid_jump:+.0%}{early}, {len(got)} dataset{'s' if len(got) != 1 else ''}")
         intervals = model == "bsts"
         lines.append(f"  {'':<22}{'median':>8}{'middle half':>18}{'lowest':>9}{'highest':>9}{'close':>8}"
                      + (f"{'interval holds truth':>22}{'interval above 0':>18}" if intervals else ""))

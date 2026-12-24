@@ -23,6 +23,9 @@ campaign bought 25% more paid traffic, which the model reads as a covariate.
 | Paid sessions only | +11.6% | -0.6% to +18.3% | 5 of 10 | 0 of 10 |
 | **Both, as the skill's checks say** | **+10.3%** | **+3.5% to +11.8%** | **9 of 10** | **9 of 10** |
 
+The plain run's 95% interval did contain +10% in all 10, but only because it was so wide that it
+contained zero too.
+
 The same data with a plain regression, 200 datasets. A regression is fooled differently: the zero
 days push it far up, and the paid traffic pulls it down.
 
@@ -33,14 +36,16 @@ days push it far up, and the paid traffic pulls it down.
 | Paid sessions only | +43.2% | +37.7% to +47.1% | 0 of 200 |
 | **Both** | **+9.8%** | **+8.3% to +11.2%** | **142 of 200** |
 
-**Where the checks fail** (both applied, regression, 200 datasets each; `tfcausalimpact` was not run
-on these):
+**Where the checks fail** (both applied, regression, 200 datasets each):
 
 | Case | True lift | Median estimate | Within 2.5 points | Why |
 |---|---|---|---|---|
 | Paid traffic rose only 8% | +10% | +8.6% | 113 of 200 | often under the 10% flag: paid was left out in only 65 |
 | Ads started a week early, and the analyst did not know | +10% | +3.3% | 21 of 200 | the check compares with the week before, which already had the extra traffic |
 | The campaign did nothing | 0% | -0.2% | 153 of 200 | right on average, but single datasets ran from -8.9% to +6.4% |
+
+`tfcausalimpact` was run on one dataset of the first case and none of the other two. It missed too:
++2.9%, 95% interval -0.5% to +6.5%.
 
 The check code is taken from `SKILL.md` and run as printed. One script makes both tables:
 [`proof/planted-lift/run.py`](proof/planted-lift/run.py), output in
