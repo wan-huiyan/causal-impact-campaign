@@ -85,7 +85,7 @@ from causalimpact import CausalImpact
 
 MODEL_ARGS = {
     "nseasons": 14,           # biweekly seasonality — RECOMMENDED default (captures payday cycles)
-    "standardize_data": True,  # z-score normalisation
+    "standardize": True,       # z-score normalisation
     "fit_method": "vi",        # variational inference (fast; HMC is more conservative but slower)
 }
 # NOTE: nseasons=14 (biweekly) is the recommended default: it captures fortnightly payday

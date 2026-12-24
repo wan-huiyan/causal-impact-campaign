@@ -146,6 +146,8 @@ for col in COVARIATES:
 
 - A change of 10% or more needs investigating: run the model with and without that covariate. If
   removing it raises the effect by more than 20%, it is likely absorbing the effect. Leave it out.
+- If ads or a teaser may have run before the start date, compare with the week before *those* began. The
+  code above uses the week before the campaign, which would already hold the extra traffic.
 - Calendar and weather covariates are safe whatever they show. Never use a treatment flag as a
   covariate.
 - Brand search is driven by the campaign: use category-level search instead. When the campaign is a
@@ -292,7 +294,7 @@ The two core runs (tfcausalimpact first, CausalPy in its own script):
 ```python
 from causalimpact import CausalImpact
 
-MODEL_ARGS = {"nseasons": 14, "standardize_data": True, "fit_method": "vi"}  # also run nseasons=7
+MODEL_ARGS = {"nseasons": 14, "standardize": True, "fit_method": "vi"}  # also run nseasons=7
 pre_period = [PRE_START, str((pd.Timestamp(INTERVENTION_START) - pd.Timedelta(days=1)).date())]
 post_period = [INTERVENTION_START, INTERVENTION_END]
 ci = CausalImpact(data[["revenue", *COVARIATES]], pre_period, post_period, model_args=MODEL_ARGS)

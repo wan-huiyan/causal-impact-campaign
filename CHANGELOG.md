@@ -14,8 +14,14 @@ Fixed
 - A suggested wording gave "p about 0.04" for 48 of 50 placebos below the real effect. With the +1
   correction it is about 0.06.
 - `references/cloud_run.md`: rebuild the image after a change to a data file, not only to code.
+- The bibliography said `tfcausalimpact` adds 1 to the count of extreme simulations. It does not, so
+  its p-value can be 0.
+- `MODEL_ARGS` used the key `standardize_data`, which `tfcausalimpact` ignores. The key is
+  `standardize`. Results do not change, because the library standardizes by default.
 
 Added
+- Covariate check: ask whether ads or a teaser ran before the start date. In the proof below that case
+  read +3.3% against a true +10%.
 - `proof/planted-lift/`: a synthetic series with a known lift, a masked period and a covariate the
   campaign moved, with and without the skill's checks, including the cases where they fail.
 - `proof/rerun/`: kills, reruns and a changed input against the printed Cloud Run code, on a local
