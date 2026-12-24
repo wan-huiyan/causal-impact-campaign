@@ -79,6 +79,53 @@ class CloudRunReference(unittest.TestCase):
         self.assertEqual(first, [shuffle_date(days, i) for i in range(80)][:30])
         self.assertEqual(len({shuffle_date(days, i) for i in range(80)}), 80)
 
+    def test_cost_function_gives_the_rows_of_the_cost_table(self):
+        run_cost = planner()["run_cost"]
+        rows = re.findall(r"^\| (\d+) \| (\d) vCPU, (\d) GiB \| (\d+) (min|s)\b[^|]*\| \$([\d.]+) \|$",
+                          TEXT, re.M)
+        self.assertEqual(len(rows), 4)
+        for tasks, vcpu, gib, length, unit, price in rows:
+            seconds = int(length) * (60 if unit == "min" else 1)
+            self.assertEqual(f"{run_cost(int(tasks), seconds, int(vcpu), int(gib)):.2f}", price)
+
+    def test_submit_prices_only_the_missing_runs_before_uploading(self):
+        files = {}
+        modules = fake_storage(files)
+        modules["plan_runs"] = types.SimpleNamespace(**planner())
+        out = io.StringIO()
+        seen_at_upload = []
+
+        class Recording(dict):
+            def __setitem__(self, name, text):
+                seen_at_upload.append(out.getvalue())
+                super().__setitem__(name, text)
+
+        with tempfile.TemporaryDirectory() as folder, mock.patch.dict(sys.modules, modules):
+            before = os.getcwd()
+            os.chdir(folder)
+            try:
+                Path("data.csv").write_text("1")
+                Path("cloud_run_task.py").write_text("code")
+                version = planner()["version_id"](["data.csv", "cloud_run_task.py"], {})
+                recorded = Recording()
+                modules = fake_storage(recorded)
+                dict.update(recorded, {f"results/{version}/spec_a/shuffle_{i}.json": "{}"
+                                       for i in range(10)})
+                submit = {"BUCKET": "b", "spec_ids": ["a"], "n_shuffles": 60, "config": {},
+                          "seconds_per_task": 120}
+                with mock.patch.dict(sys.modules, modules), contextlib.redirect_stdout(out):
+                    exec(block("submit.py"), submit)
+            finally:
+                os.chdir(before)
+        # 50 missing of 60: the 50-task, 2 vCPU, 4 GiB, 2 min row
+        self.assertEqual(len(seen_at_upload), 1)
+        self.assertIn("List price for the 50 missing runs: $0.32", seen_at_upload[0])
+
+    def test_priced_size_matches_the_job_that_is_created(self):
+        cpu = re.search(r"--cpu (\d+)", TEXT)[1]
+        memory = re.search(r"--memory (\d+)Gi", TEXT)[1]
+        self.assertIn(f"vcpu={cpu}, gib={memory})", block("submit.py"))
+
     def test_submit_then_run_each_task_once(self):
         files = {}
         modules = fake_storage(files)
@@ -89,7 +136,8 @@ class CloudRunReference(unittest.TestCase):
             try:
                 Path("data.csv").write_text("1")
                 Path("cloud_run_task.py").write_text("code")
-                submit = {"BUCKET": "b", "spec_ids": ["a"], "n_shuffles": 3, "config": {}}
+                submit = {"BUCKET": "b", "spec_ids": ["a"], "n_shuffles": 3, "config": {},
+                          "seconds_per_task": 30}
                 with contextlib.redirect_stdout(io.StringIO()):
                     exec(block("submit.py"), dict(submit))
                 plan = next(n for n in files if n.startswith("plans/"))
