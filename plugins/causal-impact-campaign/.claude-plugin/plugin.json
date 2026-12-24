@@ -1,7 +1,7 @@
 {
   "name": "causal-impact-campaign",
   "description": "Catches data-preparation mistakes that can create a false campaign effect (masked days turned into zero sales, covariates the campaign moved, wrong windows, stale or partial days), then measures the causal impact of a marketing campaign, promo or intervention with Bayesian structural time series. Includes permutation validation, placebo calibration, Specification Curve Analysis, a methodology communication guide and client-facing deliverables. Includes merged permutation-validation and bsts-placebo-calibration skills.",
-  "version": "2.6.3",
+  "version": "2.6.4",
   "author": {
     "name": "Huiyan Wan"
   },
