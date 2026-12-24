@@ -307,7 +307,8 @@ def write_cloud_files(folder):
         "submit.py": submit.replace("import json\n", "import json\n" + settings, 1),
         "cloud_run_task.py": REAL_TASK + block("python", "# cloud_run_task.py"),
         "Dockerfile": block("dockerfile", "FROM"),
-        "requirements.txt": (HERE.parent / "date-mask/requirements.txt").read_text() + "google-cloud-storage\n",
+        "requirements.txt": (HERE.parent / "date-mask/requirements.txt").read_text()
+        + "google-cloud-storage\nsetuptools\n",  # setuptools: distutils on Python 3.12
     }.items():
         (folder / name).write_text(text)
     shutil.copy(HERE.parent / "date-mask/data.csv", folder / "data.csv")  # synthetic
