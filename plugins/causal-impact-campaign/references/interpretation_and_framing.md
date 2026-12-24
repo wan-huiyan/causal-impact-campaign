@@ -92,9 +92,10 @@ finding**, not a failure: "probably positive, not yet conclusive." Report it as 
 ## The Meta-Lesson: Subtract Before You Add
 
 When a causal impact model doesn't achieve significance, most analysts' instinct is to add
-more covariates. In practice, the biggest improvements come from **removing** things:
+more covariates. Try **removing** things first. The right-hand column is what each step is meant to
+do, not a measured result:
 
-| Action | Type | What usually happens |
+| Action | Type | What it is for |
 |---|---|---|
 | Exclude high-variance periods from pre-period | Subtraction | Narrower intervals |
 | Remove contaminated covariates (changed during intervention) | Subtraction | Larger, less biased effect estimate |

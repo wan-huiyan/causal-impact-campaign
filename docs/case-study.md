@@ -2,6 +2,8 @@
 
 The order of work on one campaign analysis. One step in it turned out to be built on a bug; it is
 marked.
+It is a record of what was tried: the verdicts have not been re-run since the fixes, and the data is
+not in this repo.
 
 ## The steps
 

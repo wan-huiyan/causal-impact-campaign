@@ -7,6 +7,8 @@ Removed
   Their data and script are not here, the rates counted the library's one-tail value, and they may
   have been measured on zero-filled data.
 - The old 1.5 README and its demo image, which called a one-tail p of 0.028 significant.
+- Claims in the references that rested on the same old runs: which enrichments help most, how much
+  weather narrows the interval, that only RDiT reached significance. They are now things to try.
 
 Fixed
 - A suggested wording gave "p about 0.04" for 48 of 50 placebos below the real effect. With the +1

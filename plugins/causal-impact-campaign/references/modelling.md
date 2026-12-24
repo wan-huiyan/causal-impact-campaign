@@ -15,7 +15,7 @@ whether they agree is far more convincing than any single p-value.
 |---|---|---|---|
 | **BSTS (tfcausalimpact)** | Decomposes time series into trend + seasonality + regression, projects counterfactual | Always — the primary analysis. Full decomposition with covariates | Struggles with short campaigns (<7 days) — daily variance overwhelms signal |
 | **CausalPy (LinearRegression)** | Bayesian regression with exact MCMC inference (NUTS) | Always — robustness check with different inference engine. **Caution:** Earlier versions parsed a regression coefficient from CausalPy's summary table, which picked the wrong parameter and produced a large negative outlier. **Fixed:** now uses posterior predictions (observed − counterfactual). Always cross-check with BSTS and RDiT. | No time series structure (no trend/seasonal components) |
-| **RDiT** | Local linear regression at the intervention boundary, bootstrap CIs | **Especially for short campaigns.** Only method that achieved significance for 4-day promo | Ignores data far from cutoff; sensitive to bandwidth; no decomposition |
+| **RDiT** | Local linear regression at the intervention boundary, bootstrap CIs | **Especially for short campaigns.** Compares only the days around the boundary | Ignores data far from cutoff; sensitive to bandwidth; no decomposition |
 | **Conformal CIs** | Distribution-free prediction intervals from pre-period residual quantiles | Always — sanity check on Bayesian CIs. If 2x wider → model overconfident; if 2x narrower → model over-conservative | Can't compute probability of effect; sensitive to pre-period outliers |
 
 **Decision tree for short vs long campaigns:**
@@ -189,16 +189,16 @@ Organize into groups, test head-to-head within each group:
 - **Sale signals:** binary flag vs continuous intensity (z-score) vs both (all zeroed during treatment)
 - **Transforms:** log(target) vs raw, interaction terms
 
-**Key insights from retail SCA:**
-- `sale_intensity` (continuous MAD z-score) is strictly better than binary `sale_type_flag` — it naturally weights major sales (z~5) higher than small promos (z~2.6)
-- Weather interactions encode **consumer behaviour**: `precip × sale_intensity` = "friction × intent" — rain on a major sale kills conversions more than rain on a quiet day
+**Notes for building the sweep** (things to try; none is a measured result):
+- Try `sale_intensity` (continuous MAD z-score) against a binary `sale_type_flag`: it can weight a major sale more than a small promo
+- Weather interactions are worth a test: `precip × sale_intensity` asks whether rain costs more on a sale day than on a quiet one
 - Universal facts (bank holidays, paydays) should be auto-detected from dates, not gated behind manual configuration
-- Forward stepwise bundles trace "what does each addition buy?" — often the first 2-3 enrichments capture 80% of the improvement
-- Leave-one-group-out bundles identify "which group matters most?" — usually external signals (Trends) > weather > calendar > DoW
+- Forward stepwise bundles trace "what does each addition buy?"
+- Leave-one-group-out bundles identify "which group matters most?"
 - **Decompose composite covariates:** If a calendar signal has known sub-components (e.g., 6 Gaussian peaks for holiday intensity), offer them as separate columns so the model's spike-and-slab prior can weight each independently
 - **Head-to-head bundles must test genuinely different signals.** If two options produce >80% overlapping columns (e.g., "holiday_flag" and "bank_holidays" are near-duplicates), replace one with a distinct signal (e.g., payday proximity)
 - **Date masking invalidates pre-resolved dates.** When masking removes early dates (e.g., Jan 1-5), any pre-period start date resolved before masking must be clamped to the actual data range after `prep_df` reindexes
-- **Short post-holiday pre-periods dominate low-p specs.** This reflects regime homogeneity (Jan-Feb is structurally stable), not cherry-picking. The mechanism: removing high-variance holiday periods reduces observation error variance, narrowing CIs. Validate with permutation tests.
+- **If short post-holiday pre-periods make up most of the low-p specs, do not read that as support.** Removing high-variance periods narrows the interval whether or not the effect is there. Check those specs with the placebo and permutation tests.
 
 **SCA validation — permutation tests on top specs:**
 - Run 30+ permutation shuffles on the top 5 specs per pre-period mode = ~600 parallel tasks

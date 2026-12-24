@@ -7,7 +7,7 @@ Key extensions after the primary analysis:
 - **Effect decomposition:** Run CausalImpact on conversion_rate, aov, transactions separately to identify which lever the campaign pulled
 - **Channel split:** Separate paid_revenue vs organic_revenue to detect site-wide vs channel-specific effects
 - **Post-promo persistence:** Compare during-promo vs after-promo daily effects (persistence_ratio)
-- **Weather covariate:** Open-Meteo API for temperature/precipitation (orthogonal exogenous signal, ~2-5% CI tightening)
+- **Weather covariate:** Open-Meteo API for temperature/precipitation (a signal the campaign cannot move; test whether it narrows the interval on your data)
 - **Prophet cross-validation:** Independent model family for high-stakes claims
 - **Contaminated exogenous metrics:** Brand search is endogenous; use category-level Trends instead. Sale flags must be zeroed during treatment window
 - **Sale auto-detection:** Coupon ratio bidirectional signal with MAD z-score
