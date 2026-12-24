@@ -30,6 +30,24 @@ class PlantedLift(unittest.TestCase):
         self.assertAlmostEqual(lifted.paid_sessions[during].sum() / flat.paid_sessions[during].sum(), 1.25,
                                places=2)
 
+    def test_the_added_cases_differ_from_the_main_one_as_they_say(self):
+        flat, other = (self.proof.synthetic_sales(2, 0.0, jump, extra_paid_sells=True) for jump in (0.0, 0.25))
+        during = flat.date >= self.proof.CAMPAIGN_START
+        extra = other.paid_sessions[during] - flat.paid_sessions[during]
+        self.assertAlmostEqual((other.revenue[during] - flat.revenue[during]).sum() / extra.sum(), 5, places=1)
+        noise = {}
+        for carry in (0.0, 0.8):
+            df = self.proof.synthetic_sales(2, 0.0, 0.0, carry_over=carry)
+            noise[carry] = df.revenue - 5 * (df.organic_sessions + df.paid_sessions)
+        self.assertLess(abs(noise[0.0].autocorr()), 0.15)
+        self.assertGreater(noise[0.8].autocorr(), 0.7)
+        self.assertLess(abs(noise[0.8].std() / noise[0.0].std() - 1), 0.25)
+        df = self.proof.synthetic_sales(2, 0.10, 0.25)
+        zeroed = self.proof.zero_filled(df, zero_sessions=True)
+        masked = zeroed.index.month.isin(self.proof.MASKED_MONTHS) & (zeroed.index < self.proof.CAMPAIGN_START)
+        self.assertTrue((zeroed.loc[masked, ["revenue", *self.proof.COVARIATES]] == 0).all().all())
+        self.assertTrue((self.proof.zero_filled(df).loc[masked, self.proof.COVARIATES] > 0).all().all())
+
     def test_the_printed_checks_stop_the_zero_filled_table_and_show_the_moved_covariate(self):
         df = self.proof.synthetic_sales(2, 0.10, 0.25)
         self.assertTrue(self.proof.mask_check_stops(df))

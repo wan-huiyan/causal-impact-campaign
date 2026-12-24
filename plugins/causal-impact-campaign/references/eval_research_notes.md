@@ -30,7 +30,7 @@ Paper-to-assertion mapping documenting which academic sources support each eval 
 | ID | Assertion | Primary Source | Key Claim |
 |---|---|---|---|
 | `assert-covariate-contamination` | Covariates affected by treatment must be flagged | Scott & Varian (2014); Pearl (2009) | Covariates must be "predictive, not causal" — unaffected by treatment. Post-treatment variables are "bad controls." |
-| `assert-covariate-sensitivity-test` | Test with/without suspect covariates | Skill covariate safety rule | >20% effect change when removing covariate indicates signal absorption (mediator/collider bias). |
+| `assert-covariate-sensitivity-test` | Test with/without suspect covariates | Skill covariate safety rule | >20% effect change when removing a covariate means the answer depends on why it moved: absorption if the campaign moved it (mediator bias), a missing control if something else did. |
 | `assert-brand-search-endogenous` | Brand search is endogenous | Skill empirical finding | Brand search is driven by the campaign, so it absorbs part of the effect. Category search is the safer covariate. |
 | `assert-sale-covariate-zeroing` | Sale covariates must be zeroed during treatment | Skill covariate rule | Pre-period signal is valuable but treatment-period signal is contaminated. |
 

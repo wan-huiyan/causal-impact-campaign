@@ -34,3 +34,27 @@ campaign did nothing: true lift +0%, paid sessions +25%, 200 datasets
   covariate check only    +30.2%  +25.2% to +33.7%   -19.9%   +46.9%       0
   both checks              -0.2%    -1.5% to +1.1%    -8.9%    +6.4%     153
   masked-days check stopped the zero-filled table: 200 of 200. Covariate rule left out paid_sessions in 187, organic_sessions in 1.
+
+paid rose for another reason, campaign did nothing: true lift +0%, paid sessions +25%, 200 datasets
+                          median       middle half   lowest  highest   close
+  plain run               +30.3%  +14.6% to +45.0%   -15.9%  +145.1%       6
+  mask check only          +0.1%    -1.0% to +1.2%    -3.8%    +3.9%     184
+  covariate check only    +39.6%  +34.1% to +43.4%   -14.2%   +57.6%       2
+  both checks              +7.2%    +5.6% to +8.5%    -2.2%   +14.0%      14
+  masked-days check stopped the zero-filled table: 200 of 200. Covariate rule left out paid_sessions in 187, organic_sessions in 1.
+
+noise carries over from day to day: true lift +10%, paid sessions +25%, 200 datasets
+                          median       middle half   lowest  highest   close
+  plain run               +33.9%  +15.6% to +50.2%   -15.9%  +154.7%      16
+  mask check only          +2.5%    -0.2% to +5.4%    -6.9%   +14.5%      21
+  covariate check only    +42.7%  +36.9% to +48.4%   -15.9%   +68.6%       0
+  both checks              +9.6%   +6.6% to +12.7%    -3.7%   +24.4%      75
+  masked-days check stopped the zero-filled table: 200 of 200. Covariate rule left out paid_sessions in 187, organic_sessions in 1.
+
+sessions written back as zero too: true lift +10%, paid sessions +25%, 200 datasets
+                          median       middle half   lowest  highest   close
+  plain run                +2.6%    +1.6% to +3.9%    -1.4%    +6.9%       0
+  mask check only          +2.6%    +1.6% to +3.9%    -1.4%    +7.0%       0
+  covariate check only    +10.2%   +8.4% to +11.5%    +0.3%   +54.5%     145
+  both checks              +9.8%   +8.3% to +11.2%    +0.2%   +17.1%     142
+  masked-days check stopped the zero-filled table: 200 of 200. Covariate rule left out paid_sessions in 187, organic_sessions in 1.

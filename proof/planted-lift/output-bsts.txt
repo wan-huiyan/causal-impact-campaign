@@ -20,3 +20,9 @@ paid moved only 8%: true lift +10%, paid sessions +8%, 1 dataset
 ads started a week early: run with the regression only (output.txt)
 
 campaign did nothing: run with the regression only (output.txt)
+
+paid rose for another reason, campaign did nothing: run with the regression only (output.txt)
+
+noise carries over from day to day: run with the regression only (output.txt)
+
+sessions written back as zero too: run with the regression only (output.txt)

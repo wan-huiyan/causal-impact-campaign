@@ -35,15 +35,25 @@ START, CAMPAIGN_START, CAMPAIGN_END = "2024-01-01", "2026-03-02", "2026-03-15"
 MASKED_MONTHS = (11, 12, 1)  # November to January, before the campaign
 COVARIATES = ["organic_sessions", "paid_sessions"]
 
-# The data settings were fixed before the first fit. Each row: true lift, extra paid traffic
-# during the campaign, days before the campaign that the extra traffic already started, and how
-# many datasets tfcausalimpact gets (the regression gets REGRESSION_DATASETS of each). The
-# tfcausalimpact counts are small because each fit is slow; the runs were stopped there for time.
+# Each row: true lift, extra paid traffic during the campaign, days before the campaign that the
+# extra traffic already started, and how many datasets tfcausalimpact gets (the regression gets
+# REGRESSION_DATASETS of each). The tfcausalimpact counts are small because each fit is slow; the
+# runs were stopped there for time. The settings of the first four rows were fixed before the first
+# fit. The last three were added after a review asked where the checks do harm. OPTIONS says how
+# they differ.
 SCENARIOS = {
     "main": (0.10, 0.25, 0, 10),
     "paid moved only 8%": (0.10, 0.08, 0, 1),
     "ads started a week early": (0.10, 0.25, 7, 0),
     "campaign did nothing": (0.0, 0.25, 0, 0),
+    "paid rose for another reason, campaign did nothing": (0.0, 0.25, 0, 0),
+    "noise carries over from day to day": (0.10, 0.25, 0, 0),
+    "sessions written back as zero too": (0.10, 0.25, 0, 0),
+}
+OPTIONS = {
+    "paid rose for another reason, campaign did nothing": {"extra_paid_sells": True},
+    "noise carries over from day to day": {"carry_over": 0.8},
+    "sessions written back as zero too": {"zero_sessions": True},
 }
 REGRESSION_DATASETS = 200
 # The zero-filled (plain) arms are fitted for the main scenario only: they cost two more fits a dataset.
@@ -53,24 +63,27 @@ for name, value in (("TF_NUM_INTRAOP_THREADS", "1"), ("TF_NUM_INTEROP_THREADS", 
     os.environ.setdefault(name, value)
 
 
-def synthetic_sales(seed, lift, paid_jump, early_days=0):
+def synthetic_sales(seed, lift, paid_jump, early_days=0, extra_paid_sells=False, carry_over=0.0):
     """Daily sales, organic sessions and paid sessions.
 
     Without a campaign, sales are 5 x (organic + paid sessions) plus noise. The campaign adds
     `paid_jump` more paid sessions and lifts sales by `lift` in total: the extra traffic is part
-    of the lift, not on top of it.
+    of the lift, not on top of it. With `extra_paid_sells` the extra sessions have another cause and
+    bring their normal sales. `carry_over` is how much of a day's noise stays the next day; the
+    noise keeps the same size.
     """
     rng = random.Random(seed)
     ads_start = pd.Timestamp(CAMPAIGN_START) - pd.Timedelta(days=early_days)
-    rows = []
+    rows, noise = [], 0.0
     for date in pd.date_range(START, CAMPAIGN_END, freq="D"):
         weekly = (1.00, 0.95, 0.95, 1.00, 1.05, 1.20, 1.15)[date.day_of_week]
         holiday = 1.5 if date.month in (11, 12) else 1.0
         organic = 700 * weekly * holiday * (1 + rng.gauss(0, 0.08))
         paid = 300 * holiday * (1 + rng.gauss(0, 0.15))
-        sales = 5 * (organic + paid) + rng.gauss(0, 300)
-        if date >= ads_start:
-            paid *= 1 + paid_jump
+        extra = paid * paid_jump if date >= ads_start else 0.0
+        noise = carry_over * noise + rng.gauss(0, 300) * (1 - carry_over ** 2) ** 0.5
+        sales = 5 * (organic + paid + (extra if extra_paid_sells else 0.0)) + noise
+        paid += extra
         if date >= pd.Timestamp(CAMPAIGN_START):
             sales *= 1 + lift
         rows.append((date, round(sales), round(organic), round(paid)))
@@ -83,9 +96,14 @@ def apply_mask(df):
     return df[~(before & df["date"].dt.month.isin(MASKED_MONTHS))]
 
 
-def zero_filled(df):
-    """The plain pipeline: the calendar is rebuilt and the dropped days get zero sales."""
-    return prepare_model_data(apply_mask(df), "date", "revenue", COVARIATES, missing_day_means_zero=True)
+def zero_filled(df, zero_sessions=False):
+    """The plain pipeline: the calendar is rebuilt and the dropped days get zero sales. Their sessions
+    are filled in from the days around them, or are zero too with `zero_sessions`."""
+    masked = apply_mask(df)
+    table = prepare_model_data(masked, "date", "revenue", COVARIATES, missing_day_means_zero=True)
+    if zero_sessions:
+        table.loc[~table.index.isin(masked["date"]), COVARIATES] = 0
+    return table
 
 
 # ---------------------------------------------------------------- the skill's checks, as printed
@@ -140,8 +158,10 @@ def moved_covariates(names):
 
 def apply_covariate_rule(data, moved, estimate):
     """SKILL.md, check 3: a covariate that moved 10% or more is run with and without. If removing
-    it raises the effect by more than 20%, leave it out. `estimate(data, covariates)` returns the
-    relative effect. Returns (covariates kept, effect with all of them, effect with those kept)."""
+    it raises the effect by more than 20%, leave it out. SKILL.md adds a condition that numbers cannot
+    test: only if you know that the campaign moved it. This code always assumes that it did.
+    `estimate(data, covariates)` returns the relative effect. Returns (covariates kept, effect with
+    all of them, effect with those kept)."""
     with_all = estimate(data, list(COVARIATES))
     drop = []
     for col in COVARIATES:
@@ -189,7 +209,9 @@ def one_dataset(job):
     """Every fit for one dataset. Returns one row."""
     model, scenario, seed = job
     lift, paid_jump, early_days, _ = SCENARIOS[scenario]
-    df = synthetic_sales(seed, lift, paid_jump, early_days)
+    options = dict(OPTIONS.get(scenario, {}))
+    zero_sessions = options.pop("zero_sessions", False)
+    df = synthetic_sales(seed, lift, paid_jump, early_days, **options)
     names = run_checks(apply_mask(df))  # raises if a check fails
     moved = moved_covariates(names)
     fits = {}
@@ -203,7 +225,7 @@ def one_dataset(job):
     kept, _, _ = apply_covariate_rule(names["data"], moved, estimate)
     arms = {"mask_fixed_only": ("checked", tuple(COVARIATES)), "both_checks": ("checked", tuple(kept))}
     if scenario == "main" or model == "regression":
-        plain = zero_filled(df)
+        plain = zero_filled(df, zero_sessions)
         estimate(plain, COVARIATES, "plain")
         estimate(plain, kept, "plain")
         arms.update(plain=("plain", tuple(COVARIATES)), covariate_fixed_only=("plain", tuple(kept)))

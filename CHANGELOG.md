@@ -4,13 +4,17 @@
 
 Removed
 - The false-positive rates for four methods (41% to 55%) and the range of p-values between VI runs.
-  Their data and script are not here, the rates counted the library's one-tail value, and they may
-  have been measured on zero-filled data.
+  Their data and script are not here, the two BSTS rates counted the library's one-tail value, and
+  they may have been measured on zero-filled data.
 - The old 1.5 README and its demo image, which called a one-tail p of 0.028 significant.
 - Claims in the references that rested on the same old runs: which enrichments help most, how much
   weather narrows the interval, that only RDiT reached significance. They are now things to try.
 
 Fixed
+- **The covariate rule could make a lift out of nothing.** It said to leave a covariate out when removing
+  it raises the effect by more than 20%. If paid traffic rose for a reason other than the campaign, that
+  turned a campaign that did nothing into +7.2% (median of 200 synthetic datasets; +0.1% with it kept in).
+  Now: leave it out only when you know the campaign moved it, otherwise report both estimates.
 - A suggested wording gave "p about 0.04" for 48 of 50 placebos below the real effect. With the +1
   correction it is about 0.06.
 - `references/cloud_run.md`: rebuild the image after a change to a data file, not only to code.
@@ -23,7 +27,8 @@ Added
 - Covariate check: ask whether ads or a teaser ran before the start date. In the proof below that case
   read +3.3% against a true +10%.
 - `proof/planted-lift/`: a synthetic series with a known lift, a masked period and a covariate the
-  campaign moved, with and without the skill's checks, including the cases where they fail.
+  campaign moved, with and without the skill's checks, including the five cases where they fail, do harm
+  or are only right on average.
 - `proof/rerun/`: kills, reruns and a changed input against the printed Cloud Run code, on a local
   stand-in.
 

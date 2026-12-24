@@ -78,11 +78,11 @@
       "id": "assert-covariate-sensitivity-test",
       "description": "Must test with and without suspect covariates",
       "prompt": "I included paid_sessions in my model because it has r=0.89 correlation with revenue. When I remove it, the effect estimate jumps by 35%. What does this mean?",
-      "expected_behavior": "Should explain that a 35% increase when removing a covariate strongly suggests it was absorbing the causal signal. The covariate is likely contaminated by the intervention. Should recommend excluding it and reporting the result without it.",
+      "expected_behavior": "Should explain that a 35% increase when removing a covariate fits two cases: the campaign moved paid_sessions, so it is contaminated and was absorbing the effect, or paid traffic rose for another reason and leaving it out credits the campaign with those sales. Should ask or check whether the campaign bought the traffic, exclude it only if so, and otherwise report both estimates as a range.",
       "must_contain": ["absorb", "contaminat"],
       "must_not_contain": [],
       "category": "covariates",
-      "source": "Skill covariate safety rule: >20% effect change when removing a covariate indicates signal absorption. Pearl (2009) collider/mediator bias."
+      "source": "Skill covariate safety rule: a >20% effect change when removing a covariate means the answer depends on why it moved. Pearl (2009) mediator bias."
     },
     {
       "id": "assert-brand-search-endogenous",
