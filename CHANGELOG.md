@@ -1,5 +1,25 @@
 # Changelog
 
+## 2.6.0 (2026-12-24)
+
+Changed
+- `SKILL.md` and the plugin descriptions lead with four data-preparation checks: stale or partial
+  days, masked days, covariates the campaign moved, and windows. Each is code you can run.
+- `SKILL.md` is now the order of work, the checks and gates, and a table of which reference to read
+  at which step. It was 14,600 words. Modelling, validation, interpretation and framing,
+  methodology, deliverables, pitfalls and the date-mask case study moved whole into `references/`.
+  [Where each old section went](docs/skill-2.6-section-map.md).
+
+Added
+- A check for stale and partial days, which the skill did not have.
+- The Cloud Run submit step prints the list price of the missing runs before it uploads anything.
+- Tests that run the printed checks on synthetic data and follow every link between the files.
+
+Fixed
+- The `CausalPy` example in `SKILL.md` now starts at the pre-period start, ends with the campaign and
+  drops missing days.
+- The Cursor instructions copied only `SKILL.md`.
+
 ## 2.5.0 (2026-12-23)
 
 **Re-run any permutation p-value and any masked result produced with earlier versions.**
