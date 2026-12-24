@@ -1,6 +1,6 @@
 ---
 name: causal-impact-campaign
-version: "2.6.1"
+version: "2.6.2"
 date: 2026-12-24
 description: |
   Catches data-preparation mistakes that fake a campaign effect (masked days turned into zeros,

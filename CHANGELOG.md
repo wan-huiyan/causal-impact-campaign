@@ -1,5 +1,24 @@
 # Changelog
 
+## 2.6.2 (2026-12-24)
+
+Removed
+- The false-positive rates for four methods (41% to 55%) and the range of p-values between VI runs.
+  Their data and script are not here, the rates counted the library's one-tail value, and they may
+  have been measured on zero-filled data.
+- The old 1.5 README and its demo image, which called a one-tail p of 0.028 significant.
+
+Fixed
+- A suggested wording gave "p about 0.04" for 48 of 50 placebos below the real effect. With the +1
+  correction it is about 0.06.
+- `references/cloud_run.md`: rebuild the image after a change to a data file, not only to code.
+
+Added
+- `proof/planted-lift/`: a synthetic series with a known lift, a masked period and a covariate the
+  campaign moved, with and without the skill's checks, including the cases where they fail.
+- `proof/rerun/`: kills, reruns and a changed input against the printed Cloud Run code, on a local
+  stand-in.
+
 ## 2.6.1 (2026-12-24)
 
 - The CausalPy examples in `references/` now take the prepared table, cut to the analysis window with missing days dropped, as in `SKILL.md`. They took the raw one, which skips the data checks. Not run at their printed settings.
