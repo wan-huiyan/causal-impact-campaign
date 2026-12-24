@@ -150,7 +150,8 @@ for col in COVARIATES:
   - **It moved for another reason:** keep it. Leaving it out credits the campaign with those sales.
   - **You do not know:** the numbers cannot tell you, both cases look the same. Ask whoever runs the ads,
     and until then report both estimates as a range. On synthetic data where the campaign did nothing,
-    leaving it out gave +7.2% and keeping it +0.1%.
+    leaving it out gave +7.2% and keeping it +0.1% when paid traffic rose for another reason, but
+    -0.2% and -6.7% when the campaign bought the traffic.
 - If ads or a teaser may have run before the start date, compare with the week before *those* began. The
   code above uses the week before the campaign, which would already hold the extra traffic.
 - Calendar and weather covariates are safe whatever they show. Never use a treatment flag as a

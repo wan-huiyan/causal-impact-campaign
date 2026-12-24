@@ -14,7 +14,8 @@ Fixed
 - **The covariate rule could make a lift out of nothing.** It said to leave a covariate out when removing
   it raises the effect by more than 20%. If paid traffic rose for a reason other than the campaign, that
   turned a campaign that did nothing into +7.2% (median of 200 synthetic datasets; +0.1% with it kept in).
-  Now: leave it out only when you know the campaign moved it, otherwise report both estimates.
+  Now: leave it out only when you know the campaign moved it, keep it when it moved for another reason,
+  and report both estimates when nobody knows.
 - A suggested wording gave "p about 0.04" for 48 of 50 placebos below the real effect. With the +1
   correction it is about 0.06.
 - `references/cloud_run.md`: rebuild the image after a change to a data file, not only to code.

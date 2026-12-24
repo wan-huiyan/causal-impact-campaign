@@ -156,7 +156,9 @@ sale flags, is up to you.
 ## Used an earlier version?
 
 Re-run any permutation p-value (the old function counted one tail) and any masked result (the old
-template zero-filled). Details in the [CHANGELOG](CHANGELOG.md).
+template zero-filled). Also re-check any result where you left a covariate out because the effect
+rose by more than 20%: that is right only if the campaign moved it. Details in the
+[CHANGELOG](CHANGELOG.md).
 
 ## The rest of the analysis
 
