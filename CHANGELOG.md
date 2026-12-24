@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.6.1 (2026-12-24)
+
+- The CausalPy examples in `references/` now take the prepared table, cut to the analysis window with missing days dropped, as in `SKILL.md`. They took the raw one, which skips the data checks. Not run at their printed settings.
+- RDiT leads for campaigns under 14 days everywhere. One reference said 7.
+
 ## 2.6.0 (2026-12-24)
 
 Changed

@@ -205,8 +205,9 @@ print(f"p-value (one tail): {ci.p_value:.4f}, two-sided: {min(1, 2 * ci.p_value)
 import causalpy as cp
 
 result = cp.InterruptedTimeSeries(
-    df,
-    treatment_time=INTERVENTION_START,
+    # `data` from prepare_model_data, never the raw `df`: PRE_START to the campaign's end, missing days dropped
+    data.assign(t=range(len(data))).loc[PRE_START:INTERVENTION_END].dropna(subset=["revenue"]),
+    treatment_time=pd.Timestamp(INTERVENTION_START),
     formula="revenue ~ 1 + t + organic_sessions + paid_sessions + sin_dow + cos_dow + xmas_intensity + payday_window_flag + kcp_period_flag + holiday_flag",
     model=cp.pymc_models.LinearRegression(
         sample_kwargs={
