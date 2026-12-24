@@ -1,5 +1,7 @@
 # Eval Suite v2.0.0 — Research Notes
 
+**Read this when:** you are changing `eval-suite.json`; it is not needed to run an analysis.
+
 Paper-to-assertion mapping documenting which academic sources support each eval assertion.
 
 ## Assertion → Source Mapping

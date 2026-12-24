@@ -1,5 +1,13 @@
 # Reference: Environment & Dependency Gotchas
 
+**Read this when:** installing or running the libraries, or when a model run errors.
+
+- **numpy conflict:** tfcausalimpact (numpy<2) and CausalPy (numpy>=2) cannot coexist. Run in separate scripts.
+- **CausalPy macOS:** Requires `cores=1` in sample_kwargs (multiprocessing fork issue).
+- **CausalPy short windows:** the xarray `Dimension(s) 'draw', 'chain' do not exist` error is the v0.4+ `InferenceData` change, not the window length. The three fixes are below.
+- **Weather API:** Open-Meteo, free, no key. Use `curl -sk` for corporate SSL proxies.
+- **Python version:** Always use `python3 -m pip install` to avoid version mismatch.
+
 ## numpy version conflict (tfcausalimpact vs CausalPy)
 
 These two packages **cannot coexist** in the same Python environment:

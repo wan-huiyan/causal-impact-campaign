@@ -1,5 +1,7 @@
 # Running many fits on Cloud Run Jobs
 
+**Read this when:** you have many independent fits to run: shuffles, placebo windows or a specification grid.
+
 For permutation shuffles, placebo windows and specification grids: many independent Python runs.
 For the basics of Cloud Run Jobs, read Google's
 [cloud-run-basics skill](https://github.com/google/skills/tree/main/skills/cloud/cloud-run-basics).

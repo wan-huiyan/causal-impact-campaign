@@ -10,9 +10,9 @@ RAW_COMPARISON = re.compile(r"(?<!2 \* )(?:ci|\['ci'\])\.p_value\s*(?:<|<=|>|>=)
 
 class Thresholds(unittest.TestCase):
     def test_no_template_compares_the_one_tail_value_with_a_threshold(self):
-        for name in ("SKILL.md", "references/code_templates.md"):
-            found = RAW_COMPARISON.findall((PLUGIN / name).read_text())
-            self.assertEqual(found, [], name)
+        docs = [PLUGIN / "SKILL.md", *sorted((PLUGIN / "references").glob("*.md"))]
+        for doc in docs:  # the templates and thresholds live in the references too
+            self.assertEqual(RAW_COMPARISON.findall(doc.read_text()), [], doc.name)
 
     def test_probability_of_a_positive_effect_follows_the_sign(self):
         text = (PLUGIN / "references/code_templates.md").read_text()
