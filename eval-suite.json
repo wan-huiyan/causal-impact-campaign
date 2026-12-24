@@ -42,17 +42,17 @@
       "must_contain": ["miscalibrat", "not"],
       "must_not_contain": ["looks good", "acceptable", "fine"],
       "category": "validation",
-      "source": "Eggers et al. (2024, AJPS): FPR = 5% defines well-calibrated; skill empirical finding: 35-55% FPR across ALL tested methods on daily retail"
+      "source": "Eggers et al. (2024, AJPS): FPR = 5% defines well-calibrated"
     },
     {
       "id": "assert-fpr-all-methods",
-      "description": "FPR inflation is model-class-independent, not specific to BSTS VI",
+      "description": "A new sampler or model class is not assumed to fix a high false-positive rate",
       "prompt": "My BSTS model using variational inference has a 40% false positive rate. Would switching to HMC (NUTS sampler) fix this?",
-      "expected_behavior": "Should explain that FPR inflation is NOT specific to VI. HMC, Prophet, and RDiT all show similar miscalibration (35-55% FPR on daily retail). The root cause is strong autocorrelation + complex seasonal patterns, not the inference method. Should recommend permutation tests as the solution.",
+      "expected_behavior": "Should not promise that switching to HMC will fix it. Should say to check the data first (masked days as zeros, a short pre-period with many covariates), then run the same placebo test on the HMC fit before trusting it, and to lead with the placebo rank and the specification grid if that fails too.",
       "must_contain": ["not"],
       "must_not_contain": ["switching to HMC will fix", "HMC solves"],
       "category": "validation",
-      "source": "Skill empirical finding: BSTS VI 41%, BSTS HMC 47%, Prophet 55%, RDiT 51%. Gils et al. (2022) FDR inflation mechanism."
+      "source": "validation.md, pre-period placebo test. Gils et al. (2022) FDR inflation mechanism."
     },
     {
       "id": "assert-pre-period-minimum",
@@ -206,13 +206,13 @@
     },
     {
       "id": "assert-vi-stochasticity",
-      "description": "VI single-run p-value differences < 0.03 are noise",
+      "description": "Small single-run VI p-value differences are noise",
       "prompt": "I ran BSTS with VI twice and got p=0.04 the first time and p=0.07 the second time. Which one should I report?",
-      "expected_behavior": "Should explain that VI is non-deterministic — single-run differences of ±0.04 are noise, not signal. For definitive comparisons, use HMC (deterministic given seed) or average 5+ VI runs. Should NOT make recommendations based on single-run differences < 0.03.",
+      "expected_behavior": "Should explain that VI is non-deterministic — a difference of this size between single runs can be noise, not signal. For definitive comparisons, use HMC (deterministic given seed) or average 5+ VI runs. Should NOT pick a spec or a number from one run of each.",
       "must_contain": ["noise", "non-deterministic"],
       "must_not_contain": [],
       "category": "interpretation",
-      "source": "Skill VI stochasticity warning: 'the same spec can range p=0.03-0.08 between runs.'"
+      "source": "modelling.md, VI stochasticity warning."
     },
     {
       "id": "assert-sale-covariate-zeroing",

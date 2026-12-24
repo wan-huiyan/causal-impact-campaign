@@ -271,8 +271,8 @@ Details and code: [modelling.md](references/modelling.md).
 - **Run tfcausalimpact and CausalPy in separate environments or scripts**: their numpy requirements
   have clashed ([environment_gotchas.md](references/environment_gotchas.md)). On macOS CausalPy needs
   `"cores": 1` in `sample_kwargs`.
-- **VI is not repeatable:** single-run p differences of about 0.04 are noise. Use HMC, or average 5 or
-  more VI runs, for the headline number
+- **VI is not repeatable:** small p differences between single runs are noise. Use HMC, or average 5
+  or more VI runs, for the headline number
   ([why](references/modelling.md#vi-stochasticity-warning)).
 - **Methods disagree:** report both. Use the median for consensus and flag the outlier
   ([consensus](references/modelling.md#consensus-and-outlier-detection)).

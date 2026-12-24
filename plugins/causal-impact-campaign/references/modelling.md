@@ -54,14 +54,13 @@ bq show --format=prettyjson your-project-id:your_dataset | grep location
 ### VI Stochasticity Warning
 
 Variational inference (`fit_method="vi"`) is non-deterministic even with a fixed `random_seed`.
-Single-run p-value differences of ±0.04 are noise, not signal. Validated across multiple runs:
-the same spec can range p=0.03–0.08 between runs.
+Single-run p-values of the same spec move from run to run, by enough to cross a threshold.
 
 **Practical implications:**
-- **Screening** (p<0.05 vs p>0.10): single VI runs are fine
+- **Screening** many specs: single VI runs are fine; rerun any spec you are about to quote
 - **Definitive A/B comparisons** between covariate encodings: use HMC (`fit_method="hmc"`,
   deterministic given seed) or average 5+ VI runs
-- Don't make spec recommendations based on single-run differences < 0.03
+- Don't make spec recommendations based on small differences between single runs
 
 ### Consensus and Outlier Detection
 
@@ -216,7 +215,7 @@ Organize into groups, test head-to-head within each group:
   - **Fisher (1935)**: Any test statistic is valid for permutation, but effect-size statistics
     are power-optimal for magnitude alternatives
 - The mechanism: a model p-value = effect / estimated_uncertainty. When uncertainty is
-  systematically underestimated (35-55% FPR), the p-value is distorted at every permuted
+  systematically underestimated, the p-value is distorted at every permuted
   date equally, so comparing p-values inherits the model's FPR. Effect-size comparison
   is unaffected because the distortion cancels in the relative ranking.
 - Any spec with permutation-p > 0.10 should be flagged as potentially spurious

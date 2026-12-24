@@ -345,7 +345,7 @@ can deliver. Quick swap list:
 | "The effect is statistically significant (p < 0.05)" | "The posterior concentrates 99.5% of its mass on a positive effect" — or if you really want a p-value word, "one-sided Bayesian tail probability of 0.005" |
 | "Passes permutation" | "Passes date-shuffled randomization at the 0.10 threshold" (+ state whether training length was matched) |
 | "Spec curve analysis validates the effect" | "Specification grid robustness sweep (not a full Simonsohn 2020 SCA — joint inference not yet implemented)" |
-| "48 of 50 placebos below the real" | "Rolling placebo empirical p-value ≈ 0.04" (give both; clients understand p-values) |
+| "48 of 50 placebos below the real" | "Rolling placebo empirical p-value ≈ 0.06, one-sided: (2 + 1) / (50 + 1)" (give both; clients understand p-values) |
 | "The canonical spec is permutation-fragile" | "The canonical spec fails the date-shuffled randomization test; the multi-method ensemble is the stronger summary" |
 | "Lead with the best spec" | "We report a multi-method ensemble because a single point estimate understates uncertainty" |
 | "Median placebo effect: [median of \|placebo\|]" | "Median placebo effect (signed): [value]. Do not mix it with the median of \|placebo\|, a different quantity." |
