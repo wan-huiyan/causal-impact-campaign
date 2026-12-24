@@ -270,11 +270,15 @@ Details and code: [modelling.md](references/modelling.md).
   have clashed ([environment_gotchas.md](references/environment_gotchas.md)). On macOS CausalPy needs
   `"cores": 1` in `sample_kwargs`.
 - **VI is not repeatable:** single-run p differences of about 0.04 are noise. Use HMC, or average 5 or
-  more VI runs, for the headline number.
-- **Methods disagree:** report both. Use the median for consensus and flag the outlier.
-- **No made-up p-values:** CausalPy and conformal intervals produce none. Report `None` or "N/A".
+  more VI runs, for the headline number
+  ([why](references/modelling.md#vi-stochasticity-warning)).
+- **Methods disagree:** report both. Use the median for consensus and flag the outlier
+  ([consensus](references/modelling.md#consensus-and-outlier-detection)).
+- **No made-up p-values:** CausalPy and conformal intervals produce none. Report `None` or "N/A"
+  ([output type](references/modelling.md#unified-output-type)).
 - **Permutation test:** compare absolute **effect sizes**, never p-values; keep a zone around the real
-  date out; use `scripts/permutation_pvalue.py`, which counts both tails and adds 1:
+  date out; use `scripts/permutation_pvalue.py`, which counts both tails and adds 1
+  ([the method](references/modelling.md#specification-curve-analysis-sca--full-robustness-sweep)):
 
 ```python
 from permutation_pvalue import compute_permutation_pvalue
@@ -364,7 +368,8 @@ Wording and client framing: [interpretation_and_framing.md](references/interpret
   them, and never turn the best p into "1 - p probability"
   ([the trap](references/interpretation_and_framing.md#the-specification-search-trap)).
 - **"Probability the effect is positive"** is `1 - ci.p_value` only when the effect is positive. Check
-  the sign, and take it from the recommended spec or the range of all specs.
+  the sign, and take it from the recommended spec or the range of all specs
+  ([why](references/pitfalls.md)).
 - **A specification grid with consistent sign is not a joint significance test**
   ([what each test asks](references/methodology_communication.md#three-tests-three-different-questions--not-three-rungs-of-a-ladder)).
 - **State the identification assumptions** in any methodology write-up
