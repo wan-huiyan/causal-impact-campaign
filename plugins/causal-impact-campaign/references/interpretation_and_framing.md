@@ -19,9 +19,9 @@ reliable records of which promotions ran 2+ years ago. Flags like `winter_sale_f
 useful if accurate.
 
 **But too SHORT is worse than too long.** Trimming the pre-period to exclude holiday variance can
-leave so little data that BSTS with 6 covariates overfits it: model p=0.000, while a pre-period
-placebo test finds "effects" at many dates where nothing happened. The same specs with 200+ day
-pre-periods calibrate much better.
+leave so little data that BSTS with 6 covariates overfits it: a model p near zero, while a pre-period
+placebo test finds "effects" at dates where nothing happened. A longer pre-period is worth trying;
+run the placebo test again to see whether it helped.
 
 **Minimum pre-period guidelines for BSTS:**
 - ≥ 100 days with 6+ covariates (the regression component needs data to estimate coefficients)
@@ -35,7 +35,7 @@ only a floor of 3 time points. The ITS literature recommends a minimum of 8 obse
 segmented OLS [Penfold & Zhang, 2013], but BSTS with its Bayesian priors has different (and
 generally lower) minimum data requirements. Lopez Bernal et al. [2017] argue there are "no
 fixed limits" and recommend case-by-case power simulation. Our thresholds above are practitioner
-guidelines supported by the effective-sample-size argument and our empirical FPR testing.
+guidelines supported by the effective-sample-size argument; nothing in this repo tests them.
 
 ### Framing for clients
 
@@ -92,9 +92,10 @@ finding**, not a failure: "probably positive, not yet conclusive." Report it as 
 ## The Meta-Lesson: Subtract Before You Add
 
 When a causal impact model doesn't achieve significance, most analysts' instinct is to add
-more covariates. In practice, the biggest improvements come from **removing** things:
+more covariates. Try **removing** things first. The right-hand column is what each step is meant to
+do, not a measured result:
 
-| Action | Type | What usually happens |
+| Action | Type | What it is for |
 |---|---|---|
 | Exclude high-variance periods from pre-period | Subtraction | Narrower intervals |
 | Remove contaminated covariates (changed during intervention) | Subtraction | Larger, less biased effect estimate |

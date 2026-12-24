@@ -1,0 +1,28 @@
+SYNTHETIC DATA. tfcausalimpact, variational inference, nseasons=7.
+Effect = sales during the campaign against the model's counterfactual. 'Close' means within
+2.5 points of the true lift.
+tfcausalimpact 0.0.19, tensorflow 2.22.1, numpy 2.4.6, pandas 2.2.3.
+
+main: true lift +10%, paid sessions +25%, 10 datasets
+                          median       middle half   lowest  highest   close  interval holds truth  interval above 0
+  plain run                +2.5%    -2.9% to +3.8%    -6.1%    +7.3%       0                    10                 0
+  mask check only          +2.1%    +0.8% to +2.8%    -2.0%    +5.4%       0                     0                 1
+  covariate check only    +11.6%   +6.6% to +12.3%    -0.6%   +18.3%       5                    10                 0
+  both checks             +10.3%   +8.9% to +10.6%    +3.5%   +11.8%       9                     9                 9
+  masked-days check stopped the zero-filled table: 10 of 10. Covariate rule left out paid_sessions in 10, organic_sessions in 0.
+
+paid moved only 8%: true lift +10%, paid sessions +8%, 1 dataset
+                          median       middle half   lowest  highest   close  interval holds truth  interval above 0
+  mask check only          +2.9%    +2.9% to +2.9%    +2.9%    +2.9%       0                     0                 0
+  both checks              +2.9%    +2.9% to +2.9%    +2.9%    +2.9%       0                     0                 0
+  masked-days check stopped the zero-filled table: 1 of 1. Covariate rule left out paid_sessions in 0, organic_sessions in 0.
+
+ads started a week early: run with the regression only (output.txt)
+
+campaign did nothing: run with the regression only (output.txt)
+
+paid rose for another reason, campaign did nothing: run with the regression only (output.txt)
+
+noise carries over from day to day: run with the regression only (output.txt)
+
+sessions written back as zero too: run with the regression only (output.txt)

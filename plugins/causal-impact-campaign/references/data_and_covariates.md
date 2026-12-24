@@ -54,8 +54,11 @@ Safe controls for most campaign types:
 - Weather (if available)
 
 > **Always test with and without suspect covariates.** If removing a covariate increases the
-> effect estimate substantially (>20%), it's likely absorbing the causal signal. A contaminated
-> `paid_sessions` covariate can turn a clear effect into an inconclusive one.
+> effect estimate substantially (>20%), either the campaign moved it and it absorbs the effect, or
+> it moved for another reason and removing it credits the campaign with sales it did not make. The
+> numbers look the same. Leave it out only when you know the campaign moved it. Keep it when you know
+> it moved for another reason. If nobody knows, report both estimates as a range. A contaminated `paid_sessions` covariate can turn a clear effect into
+> an inconclusive one, and a wrongly dropped one can make a lift out of nothing.
 
 ### Covariate Engineering Recipes
 

@@ -1,0 +1,48 @@
+STAND-IN for Cloud Run Jobs and Cloud Storage: local processes and a local folder. Synthetic data.
+30 shuffles, priced at 2 vCPU, 4 GiB and 120 s a task (assumed).
+A real run also bills the time a killed task ran, and retries it once. Neither is counted.
+
+1. First run; 7 tasks are killed while working
+  submit.py: 30 of 30 runs missing, version b32df258fa8d
+  submit.py: List price for the 30 missing runs: $0.19 (120 s each, no retries)
+  tasks started 30, finished 23, killed 7
+  list price of what was submitted $0.1901; all 30 would be $0.1901; not spent $0.0000
+
+2. Run again, nothing changed
+  submit.py: 7 of 30 runs missing, version b32df258fa8d
+  submit.py: List price for the 7 missing runs: $0.04 (120 s each, no retries)
+  tasks started 7, finished 7, killed 0
+  list price of what was submitted $0.0444; all 30 would be $0.1901; not spent $0.1457
+  the 30 results equal those of a run that nothing killed
+
+3. Run again, nothing changed
+  submit.py: 0 of 30 runs missing, version b32df258fa8d
+  submit.py: Nothing to submit
+  tasks started 0, finished 0, killed 0
+  list price of what was submitted $0.0000; all 30 would be $0.1901; not spent $0.1901
+
+4. One value in data.csv is changed: every shuffle read that file, so all are stale
+  submit.py: 30 of 30 runs missing, version bd301cd1df0c
+  submit.py: List price for the 30 missing runs: $0.19 (120 s each, no retries)
+  tasks started 30, finished 30, killed 0
+  list price of what was submitted $0.1901; all 30 would be $0.1901; not spent $0.0000
+
+5. The value is put back: the first results are valid again
+  submit.py: 0 of 30 runs missing, version b32df258fa8d
+  submit.py: Nothing to submit
+  tasks started 0, finished 0, killed 0
+  list price of what was submitted $0.0000; all 30 would be $0.1901; not spent $0.1901
+
+6. Ask for 40 shuffles instead of 30
+  submit.py: 10 of 40 runs missing, version b32df258fa8d
+  submit.py: List price for the 10 missing runs: $0.06 (120 s each, no retries)
+  tasks started 10, finished 10, killed 0
+  list price of what was submitted $0.0634; all 40 would be $0.2534; not spent $0.1901
+
+7. A LIMIT: a file that is not in the list given to version_id is changed
+  submit.py: 0 of 40 runs missing, version b32df258fa8d
+  submit.py: Nothing to submit
+  tasks started 0, finished 0, killed 0
+  nothing was submitted, so the old results would be read as if they were current.
+  List every file the result depends on. A data file baked into the image also needs the
+  image rebuilt, or the tasks compute from the old copy under the new version.

@@ -1,6 +1,6 @@
 ---
 name: causal-impact-campaign
-version: "2.6.1"
+version: "2.6.2"
 date: 2026-12-24
 description: |
   Catches data-preparation mistakes that fake a campaign effect (masked days turned into zeros,
@@ -145,7 +145,15 @@ for col in COVARIATES:
 ```
 
 - A change of 10% or more needs investigating: run the model with and without that covariate. If
-  removing it raises the effect by more than 20%, it is likely absorbing the effect. Leave it out.
+  removing it raises the effect by more than 20%, the answer depends on why it moved.
+  - **You know the campaign moved it** (its ads bought the traffic): it absorbs the effect. Leave it out.
+  - **It moved for another reason:** keep it. Leaving it out credits the campaign with those sales.
+  - **You do not know:** the numbers cannot tell you, both cases look the same. Ask whoever runs the ads,
+    and until then report both estimates as a range. On synthetic data where the campaign did nothing,
+    leaving it out gave +7.2% and keeping it +0.1% when paid traffic rose for another reason, but
+    -0.2% and -6.7% when the campaign bought the traffic.
+- If ads or a teaser may have run before the start date, compare with the week before *those* began. The
+  code above uses the week before the campaign, which would already hold the extra traffic.
 - Calendar and weather covariates are safe whatever they show. Never use a treatment flag as a
   covariate.
 - Brand search is driven by the campaign: use category-level search instead. When the campaign is a
@@ -271,8 +279,8 @@ Details and code: [modelling.md](references/modelling.md).
 - **Run tfcausalimpact and CausalPy in separate environments or scripts**: their numpy requirements
   have clashed ([environment_gotchas.md](references/environment_gotchas.md)). On macOS CausalPy needs
   `"cores": 1` in `sample_kwargs`.
-- **VI is not repeatable:** single-run p differences of about 0.04 are noise. Use HMC, or average 5 or
-  more VI runs, for the headline number
+- **VI is not repeatable:** small p differences between single runs are noise. Use HMC, or average 5
+  or more VI runs, for the headline number
   ([why](references/modelling.md#vi-stochasticity-warning)).
 - **Methods disagree:** report both. Use the median for consensus and flag the outlier
   ([consensus](references/modelling.md#consensus-and-outlier-detection)).
@@ -292,7 +300,7 @@ The two core runs (tfcausalimpact first, CausalPy in its own script):
 ```python
 from causalimpact import CausalImpact
 
-MODEL_ARGS = {"nseasons": 14, "standardize_data": True, "fit_method": "vi"}  # also run nseasons=7
+MODEL_ARGS = {"nseasons": 14, "standardize": True, "fit_method": "vi"}  # also run nseasons=7
 pre_period = [PRE_START, str((pd.Timestamp(INTERVENTION_START) - pd.Timedelta(days=1)).date())]
 post_period = [INTERVENTION_START, INTERVENTION_END]
 ci = CausalImpact(data[["revenue", *COVARIATES]], pre_period, post_period, model_args=MODEL_ARGS)

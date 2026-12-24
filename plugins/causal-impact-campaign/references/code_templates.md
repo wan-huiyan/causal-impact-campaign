@@ -183,7 +183,7 @@ np.random.seed(42)
 tf.random.set_seed(42)
 from causalimpact import CausalImpact
 
-MODEL_ARGS = {"nseasons": 7, "standardize_data": True, "fit_method": "vi"}
+MODEL_ARGS = {"nseasons": 7, "standardize": True, "fit_method": "vi"}
 
 ci = CausalImpact(data[required_cols], pre_period, promo_window, model_args=MODEL_ARGS)
 

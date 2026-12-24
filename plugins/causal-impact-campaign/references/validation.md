@@ -54,38 +54,24 @@ in exactly 5% of null runs [Eggers et al., 2024]. Permutation-based validation i
 as a standard robustness requirement for observational causal inference [Athey & Imbens, 2017;
 Linden, 2018].
 
-**This test catches a critical failure mode:** On one daily series, the top-ranked specifications
-showed model p=0.000 but the placebo test revealed a false-positive rate several times the
-nominal 5%: the model was detecting "significant" effects at random dates where nothing
-happened. The cause was a short pre-period (under two months) with 6+ covariates.
+**The failure this catches:** a spec can print `p=0.000` and still find "effects" at many dates where
+nothing happened, typically on a short pre-period with many covariates. (A printed 0 means no
+simulation passed the observed sum: report `p < 1/(N + 1)`.)
 
-**Multi-method placebo FPR — one daily retail series.** The data and script are not in this repo,
-so treat these as an example, not a benchmark. The BSTS rates counted the library's one-tail
-`p < 0.05`, where a correct model would give about 10%, not 5%:
-
-The miscalibration is **model-class-independent**, not specific to BSTS VI:
-- BSTS VI (variational inference): 41% FPR
-- BSTS HMC (NUTS sampler): 47% FPR
-- Prophet (Meta): 55% FPR
-- RDiT (local linear regression): 51% FPR
-
-Changing the pre-period length did not remove the problem. (A much higher rate once reported for
-masked pre-periods came from [the zero-fill bug](date_mask_trap.md) and has been removed.)
-- Guideline: **all the methods tested showed false-positive rates far above 5% on that series.**
-  (⚠️ CAVEAT: these were measured in pipelines that may have contained the zero-injection bug.
-  Re-measure on your own data, after checking that masked days are missing and not zero.)
-  Pre-period length, inference method, and model class don't fix the root cause
-  (strong autocorrelation + complex seasonal patterns in daily data).
-- When ALL methods show a high naive FPR, do **not** abandon the result — shift the *headline*
-  to the miscalibration-immune reads: the rolling-backtest **empirical-null RANK**, the
+- **Do not assume another sampler or model class will be better calibrated.** Run the same placebo
+  test on every method you intend to quote, on your own series, after the data checks. This repo has
+  no measured false-positive rates to offer for HMC, Prophet or RDiT: rates printed here before could
+  not be re-run and have been removed.
+- When the naive false-positive rate is high for every method, do **not** abandon the result — shift
+  the *headline* to the miscalibration-immune reads: the rolling-backtest **empirical-null RANK**, the
   **specification grid** (sign + magnitude across pre-registered specs), **direction consistency**,
   and **prob_positive**. Effect-size ranking is unaffected by the interval miscalibration that
-  drives the FPR [Abadie 2010; Young 2019]. A date-shuffled randomization test is an *optional*
-  secondary cross-check, not a gate — on autocorrelated/masked series it often tests the wrong
-  question (see ["Three tests, three different questions"](methodology_communication.md#three-tests-three-different-questions--not-three-rungs-of-a-ladder)
+  drives the false-positive rate [Abadie 2010; Young 2019]. A date-shuffled randomization test is an
+  *optional* secondary cross-check, not a gate — on autocorrelated/masked series it often tests the
+  wrong question (see ["Three tests, three different questions"](methodology_communication.md#three-tests-three-different-questions--not-three-rungs-of-a-ladder)
   and ["Diagnose, don't demote"](methodology_communication.md#diagnose-dont-demote)).
 
-These empirical observations align with published simulation evidence. Gils et al. [2022]
+Published simulation evidence agrees on the short pre-period. Gils et al. [2022]
 found that BSTS FDR inflates to ~10% with only 6 pre-period observations and recovers to
 ~5% (nominal) with ≥12 observations. The mechanism: short pre-periods with many covariates
 produce an effective "events per variable" (EPV) ratio below the ~10 EPV threshold established
@@ -132,9 +118,8 @@ verified with a placebo test on the specific dataset.
 > - Pre-period placebo FPR: checks whether the model's NAIVE per-window p-values are calibrated.
 >   Uses model p-values by design — that's what it's measuring. A high FPR ⇒ distrust a single
 >   naive interval, NOT ⇒ the result is unreliable.
-> - BSTS naive p-values alone are unreliable — multi-method testing (BSTS VI/HMC, Prophet, RDiT)
->   showed naive per-window FPR far above 5% on the series above. The fix is to read the RANK + spec
->   grid, not to switch model class.
+> - Do not trust a naive p-value until its placebo test has passed, and do not expect a switch of
+>   model class to fix a failure: test the new one too. Read the RANK + spec grid.
 > - Date-shuffled randomization shares the effect-size-ranking immunity in principle, but on
 >   autocorrelated/masked series it can answer the wrong question (it can fail an effect that
 >   the rolling-window rank passes). Prefer the

@@ -1,8 +1,8 @@
 {
   "skill_name": "causal-impact-campaign",
-  "version": "2.6.1",
+  "version": "2.6.2",
   "created_by": "research-backed-eval",
-  "notes": "v2.6.0: version tracks the skill; no assertion changed. v2.5.0: example prompts and sources updated. v2.3.0: metadata bumped to track the skill version. v2.2.0 added the Data-Prep Zero-Injection Trap section; v2.3.0 added the Methodology Communication section (tfcausalimpact p-value formula, identification assumptions block, three-tests framing, diagnose-don't-demote protocol with worked example and placebo-rank implementation gotchas). Assertion count unchanged at 34. Candidates for future assertions covering methodology communication topics (tfcausalimpact p-value formula, signed-vs-abs placebo rank, training-length-matched and mask-off diagnostic protocols) are tracked but not yet implemented. v2.1.0: 34 assertion tests grounded in 25+ academic papers, 41 trigger tests. v2.0.0 had 22 assertions; v2.1.0 added 12 gap-filling assertions from deep research (structural breaks, residual autocorrelation, pre-trend sensitivity, regression to mean, MDE, anticipation effects, log retransformation, SCA joint inference, model selection discipline, time-varying effects, SUTVA). See references/eval_research_notes.md.",
+  "notes": "v2.6.2: the two false-positive-rate assertions and the VI one no longer quote measured rates. v2.6.0: version tracks the skill; no assertion changed. v2.5.0: example prompts and sources updated. v2.3.0: metadata bumped to track the skill version. v2.2.0 added the Data-Prep Zero-Injection Trap section; v2.3.0 added the Methodology Communication section (tfcausalimpact p-value formula, identification assumptions block, three-tests framing, diagnose-don't-demote protocol with worked example and placebo-rank implementation gotchas). Assertion count unchanged at 34. Candidates for future assertions covering methodology communication topics (tfcausalimpact p-value formula, signed-vs-abs placebo rank, training-length-matched and mask-off diagnostic protocols) are tracked but not yet implemented. v2.1.0: 34 assertion tests grounded in 25+ academic papers, 41 trigger tests. v2.0.0 had 22 assertions; v2.1.0 added 12 gap-filling assertions from deep research (structural breaks, residual autocorrelation, pre-trend sensitivity, regression to mean, MDE, anticipation effects, log retransformation, SCA joint inference, model selection discipline, time-varying effects, SUTVA). See references/eval_research_notes.md.",
   "assertions": [
     {
       "id": "assert-perm-effect-size",
@@ -42,17 +42,17 @@
       "must_contain": ["miscalibrat", "not"],
       "must_not_contain": ["looks good", "acceptable", "fine"],
       "category": "validation",
-      "source": "Eggers et al. (2024, AJPS): FPR = 5% defines well-calibrated; skill empirical finding: 35-55% FPR across ALL tested methods on daily retail"
+      "source": "Eggers et al. (2024, AJPS): FPR = 5% defines well-calibrated"
     },
     {
       "id": "assert-fpr-all-methods",
-      "description": "FPR inflation is model-class-independent, not specific to BSTS VI",
+      "description": "A new sampler or model class is not assumed to fix a high false-positive rate",
       "prompt": "My BSTS model using variational inference has a 40% false positive rate. Would switching to HMC (NUTS sampler) fix this?",
-      "expected_behavior": "Should explain that FPR inflation is NOT specific to VI. HMC, Prophet, and RDiT all show similar miscalibration (35-55% FPR on daily retail). The root cause is strong autocorrelation + complex seasonal patterns, not the inference method. Should recommend permutation tests as the solution.",
+      "expected_behavior": "Should not promise that switching to HMC will fix it. Should say to check the data first (masked days as zeros, a short pre-period with many covariates), then run the same placebo test on the HMC fit before trusting it, and to lead with the placebo rank and the specification grid if that fails too.",
       "must_contain": ["not"],
       "must_not_contain": ["switching to HMC will fix", "HMC solves"],
       "category": "validation",
-      "source": "Skill empirical finding: BSTS VI 41%, BSTS HMC 47%, Prophet 55%, RDiT 51%. Gils et al. (2022) FDR inflation mechanism."
+      "source": "validation.md, pre-period placebo test. Gils et al. (2022) FDR inflation mechanism."
     },
     {
       "id": "assert-pre-period-minimum",
@@ -78,11 +78,11 @@
       "id": "assert-covariate-sensitivity-test",
       "description": "Must test with and without suspect covariates",
       "prompt": "I included paid_sessions in my model because it has r=0.89 correlation with revenue. When I remove it, the effect estimate jumps by 35%. What does this mean?",
-      "expected_behavior": "Should explain that a 35% increase when removing a covariate strongly suggests it was absorbing the causal signal. The covariate is likely contaminated by the intervention. Should recommend excluding it and reporting the result without it.",
+      "expected_behavior": "Should explain that a 35% increase when removing a covariate fits two cases: the campaign moved paid_sessions, so it is contaminated and was absorbing the effect, or paid traffic rose for another reason and leaving it out credits the campaign with those sales. Should ask or check whether the campaign bought the traffic, exclude it if so, keep it if the traffic rose for another reason, and report both estimates as a range if nobody knows.",
       "must_contain": ["absorb", "contaminat"],
       "must_not_contain": [],
       "category": "covariates",
-      "source": "Skill covariate safety rule: >20% effect change when removing a covariate indicates signal absorption. Pearl (2009) collider/mediator bias."
+      "source": "Skill covariate safety rule: a >20% effect change when removing a covariate means the answer depends on why it moved. Pearl (2009) mediator bias."
     },
     {
       "id": "assert-brand-search-endogenous",
@@ -206,13 +206,13 @@
     },
     {
       "id": "assert-vi-stochasticity",
-      "description": "VI single-run p-value differences < 0.03 are noise",
+      "description": "Small single-run VI p-value differences are noise",
       "prompt": "I ran BSTS with VI twice and got p=0.04 the first time and p=0.07 the second time. Which one should I report?",
-      "expected_behavior": "Should explain that VI is non-deterministic — single-run differences of ±0.04 are noise, not signal. For definitive comparisons, use HMC (deterministic given seed) or average 5+ VI runs. Should NOT make recommendations based on single-run differences < 0.03.",
+      "expected_behavior": "Should explain that VI is non-deterministic — a difference of this size between single runs can be noise, not signal. For definitive comparisons, use HMC (deterministic given seed) or average 5+ VI runs. Should NOT pick a spec or a number from one run of each.",
       "must_contain": ["noise", "non-deterministic"],
       "must_not_contain": [],
       "category": "interpretation",
-      "source": "Skill VI stochasticity warning: 'the same spec can range p=0.03-0.08 between runs.'"
+      "source": "modelling.md, VI stochasticity warning."
     },
     {
       "id": "assert-sale-covariate-zeroing",
@@ -338,7 +338,7 @@
       "id": "assert-covariate-sutva",
       "description": "Campaign may have lifted the covariates themselves (SUTVA violation)",
       "prompt": "I used Google Trends for 'garden furniture' as a covariate. My campaign included a TV ad about garden furniture. After the campaign, 'garden furniture' search volume went up 15%. Could this affect my estimate?",
-      "expected_behavior": "Must warn this is a covariate SUTVA violation — the campaign lifted category-level search. The counterfactual absorbs some of the real effect, underestimating the true lift. Should recommend testing sensitivity with and without this covariate. A >10% change in the point estimate signals contamination.",
+      "expected_behavior": "Must warn this is a covariate SUTVA violation — the campaign lifted category-level search. The counterfactual absorbs some of the real effect, underestimating the true lift. Should recommend testing sensitivity with and without this covariate. A large change alone does not prove contamination; here the TV ad is the reason to leave it out.",
       "must_contain": ["contaminat"],
       "must_not_contain": ["no effect on estimate"],
       "category": "covariates",
