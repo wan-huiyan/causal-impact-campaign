@@ -112,7 +112,7 @@ result = cp.InterruptedTimeSeries(
     # `data` from prepare_model_data, never the raw `df`: PRE_START to the campaign's end, missing days dropped
     data.assign(t=range(len(data))).loc[PRE_START:INTERVENTION_END].dropna(subset=["revenue"]),
     treatment_time=pd.Timestamp(INTERVENTION_START),
-    formula="revenue ~ 1 + t + " + " + ".join(COVARIATES),  # the covariates you kept, as in every other run
+    formula="revenue ~ 1 + t + " + " + ".join(COVARIATES),  # the covariates you kept; CausalPy also needs sin_dow and cos_dow in the list
     model=cp.pymc_models.LinearRegression(
         sample_kwargs={
             "random_seed": 42,
@@ -162,11 +162,11 @@ others. Otherwise half the sets undo the decision, and their agreement means not
 
 ```python
 SENSITIVITY_SPECS = {
-    "full_model": ALL_COVARIATES,
+    "full_model": COVARIATES,
     "organic_only": ["organic_sessions"],
     "organic_plus_calendar": ["organic_sessions", "sin_dow", "cos_dow", "payday_window_flag"],
     "organic_plus_xmas": ["organic_sessions", "sin_dow", "cos_dow", "xmas_intensity"],
-    "paid_organic_split": ["organic_sessions", "paid_sessions", "sin_dow", "cos_dow"],
+    "paid_organic_split": ["organic_sessions", "paid_sessions", "sin_dow", "cos_dow"],  # only if paid sessions stay in
 }
 ```
 

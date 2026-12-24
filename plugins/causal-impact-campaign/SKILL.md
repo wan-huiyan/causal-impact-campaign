@@ -149,7 +149,8 @@ for col in COVARIATES:
 - A change of 10% or more needs investigating: run the model with and without that covariate. If
   removing it raises the estimate by more than a fifth of its size (ignore the sign: from -6.7% to -0.2% is
   a rise), the answer depends on why it moved.
-  - **You know the campaign moved it** (its ads bought the traffic): it absorbs the effect. Leave it out.
+  - **You know the campaign moved it** (its ads bought the traffic): it absorbs the effect. Leave it out: take it, and
+    anything computed from it, out of `COVARIATES` and run the four checks again.
   - **It moved for another reason:** keep it. Leaving it out credits the campaign with those sales.
   - **You do not know:** the numbers cannot tell you, both cases look the same. Ask whoever runs the ads,
     and until then report both estimates as a range. On synthetic data with a plain regression, where the
