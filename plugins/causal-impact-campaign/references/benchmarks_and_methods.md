@@ -3,7 +3,7 @@
 **Read this when:** you are choosing covariates, methods or a pre-period start date (Steps 3 to 5).
 
 - **Covariate benchmarks:** organic_sessions is usually the safest control; paid_sessions requires a contamination check
-- **Short campaigns:** RDiT is the lead method for <7 day campaigns; also show conformal CIs
+- **Short campaigns:** RDiT is the lead method for campaigns under 14 days; also show conformal CIs
 - **Pre-period sensitivity:** test a post-Christmas start (Jan 6) against the full history
 - **Masking vs truncating:** check that masked days reach the model as missing; always verify temporal scope
 - **Leave-one-out:** More covariates is not always better; test by dropping each one
@@ -35,7 +35,7 @@ What one daily retail series looked like. Always compute correlations on your ow
 | **RDiT** | Local boundary comparison avoids global variance |
 | **Conformal CI** | Distribution-free, no model specification |
 
-**Key insight:** For short campaigns (< 7 days), RDiT should be the lead method.
+**Key insight:** For campaigns under 14 days, RDiT should be the lead method.
 
 **Conformal intervals** should always be run alongside Bayesian CIs. Use:
 `np.quantile(np.abs(residuals), 0.95)`.

@@ -10,7 +10,7 @@
       "name": "causal-impact-campaign",
       "source": "./plugins/causal-impact-campaign",
       "description": "Catches data-preparation mistakes that can create a false campaign effect (masked days turned into zero sales, covariates the campaign moved, wrong windows, stale or partial days), then measures the causal impact of a marketing campaign, promo or intervention with Bayesian structural time series. Includes permutation validation, placebo calibration, Specification Curve Analysis, a methodology communication guide and 34 research-backed eval assertions.",
-      "version": "2.6.0"
+      "version": "2.6.1"
     }
   ]
 }
