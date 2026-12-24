@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.6.4 (2026-12-24)
+
+Fixed
+- The comment on the `kitchen_sink` sensitivity set, new in 2.6.3, made you add `paid_share` to `COVARIATES`. The set adds it
+  again, so the model got the column twice. The comment now says to pass it to `prepare_model_data` only.
+
 ## 2.6.3 (2026-12-24)
 
 Fixed

@@ -281,7 +281,8 @@ SENSITIVITY_SPECS = {
     "organic_only": ["organic_sessions"],
     "organic_plus_calendar": ["organic_sessions", "sin_dow", "cos_dow", "payday_window_flag", "holiday_flag"],
     "organic_plus_xmas": ["organic_sessions", "sin_dow", "cos_dow", "xmas_intensity", "kcp_period_flag"],
-    # the next two only if paid sessions stay in, and with paid_share in the list you give prepare_model_data
+    # the next two only if paid sessions stay in. For the last one, give prepare_model_data COVARIATES + ["paid_share"]
+    # and leave COVARIATES itself as it is, or the column is in there twice
     "paid_organic_split": ["organic_sessions", "paid_sessions", "sin_dow", "cos_dow"],
     "kitchen_sink": COVARIATES + ["paid_share"],
 }
