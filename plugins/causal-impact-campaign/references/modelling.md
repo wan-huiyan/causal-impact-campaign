@@ -112,7 +112,7 @@ result = cp.InterruptedTimeSeries(
     # `data` from prepare_model_data, never the raw `df`: PRE_START to the campaign's end, missing days dropped
     data.assign(t=range(len(data))).loc[PRE_START:INTERVENTION_END].dropna(subset=["revenue"]),
     treatment_time=pd.Timestamp(INTERVENTION_START),
-    formula="revenue ~ 1 + t + organic_sessions + paid_sessions + sin_dow + cos_dow + xmas_intensity + payday_window_flag + kcp_period_flag + holiday_flag",
+    formula="revenue ~ 1 + t + " + " + ".join(COVARIATES),  # the covariates you kept; CausalPy also needs sin_dow and cos_dow in the list
     model=cp.pymc_models.LinearRegression(
         sample_kwargs={
             "random_seed": 42,
@@ -154,15 +154,19 @@ no arguments. Check the current docs if you need sklearn models.
 
 ### Sensitivity analysis
 
-Run both methods with multiple covariate bundles to check robustness:
+Run both methods with multiple covariate bundles to check robustness.
+
+The covariate decision holds in every set: take a covariate the campaign moved out of all of them, and add one you decided
+to keep to all of them. The same goes for anything computed from it, such as `paid_share` from paid sessions. Vary only the
+others. Otherwise half the sets undo the decision, and their agreement means nothing.
 
 ```python
 SENSITIVITY_SPECS = {
-    "full_model": ALL_COVARIATES,
+    "full_model": COVARIATES,
     "organic_only": ["organic_sessions"],
     "organic_plus_calendar": ["organic_sessions", "sin_dow", "cos_dow", "payday_window_flag"],
     "organic_plus_xmas": ["organic_sessions", "sin_dow", "cos_dow", "xmas_intensity"],
-    "paid_organic_split": ["organic_sessions", "paid_sessions", "sin_dow", "cos_dow"],
+    "paid_organic_split": ["organic_sessions", "paid_sessions", "sin_dow", "cos_dow"],  # only if paid sessions stay in
 }
 ```
 
@@ -293,6 +297,8 @@ When auto-generating specs for sensitivity testing, categorise covariates by typ
 - **Session covariates:** organic_sessions, paid_sessions
 - **Calendar flags:** holiday_flag, payday_window_flag, is_weekend, kcp_period_flag
 - **Seasonality:** sin_dow, cos_dow, fourier terms, xmas_intensity
+Apply the covariate decision first (see Sensitivity analysis above): no set holds a covariate the campaign moved,
+and every set holds one you decided to keep.
 Then generate: minimal (1 session covariate), calendar-only, seasonality-only,
-calendar+seasonality, full, without-paid, kitchen-sink. Test across 2+ pre-period
+calendar+seasonality, full, kitchen-sink, and without-paid only when nobody knows why paid sessions moved. Test across 2+ pre-period
 start dates. Report the FULL range and median, not just the best result.

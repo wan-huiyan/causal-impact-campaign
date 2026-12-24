@@ -1,6 +1,6 @@
 {
   "name": "causal-impact-campaign",
-  "version": "2.6.2",
+  "version": "2.6.3",
   "private": true,
   "description": "Catches data-preparation mistakes that can create a false campaign effect (masked days turned into zero sales, covariates the campaign moved, wrong windows, stale or partial days), then measures the causal impact of a marketing campaign, promo or intervention with Bayesian structural time series.",
   "scripts": {

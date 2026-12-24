@@ -1,6 +1,6 @@
 ---
 name: causal-impact-campaign
-version: "2.6.2"
+version: "2.6.3"
 date: 2026-12-24
 description: |
   Catches data-preparation mistakes that fake a campaign effect (masked days turned into zeros,
@@ -144,14 +144,18 @@ for col in COVARIATES:
     print(f"{col}: {campaign[col].mean() / week_before[col].mean() - 1:+.0%}")
 ```
 
+- If you know the campaign moved a covariate, leave it out, whatever these percentages say. They only
+  find covariates to ask about: on synthetic data with paid traffic up 8%, the 10% line missed most cases.
 - A change of 10% or more needs investigating: run the model with and without that covariate. If
-  removing it raises the effect by more than 20%, the answer depends on why it moved.
-  - **You know the campaign moved it** (its ads bought the traffic): it absorbs the effect. Leave it out.
+  removing it raises the estimate by more than a fifth of its size (ignore the sign: from -6.7% to -0.2% is
+  a rise), the answer depends on why it moved.
+  - **You know the campaign moved it** (its ads bought the traffic): it absorbs the effect. Leave it out: take it, and
+    anything computed from it, out of `COVARIATES` and run the four checks again.
   - **It moved for another reason:** keep it. Leaving it out credits the campaign with those sales.
   - **You do not know:** the numbers cannot tell you, both cases look the same. Ask whoever runs the ads,
-    and until then report both estimates as a range. On synthetic data where the campaign did nothing,
-    leaving it out gave +7.2% and keeping it +0.1% when paid traffic rose for another reason, but
-    -0.2% and -6.7% when the campaign bought the traffic.
+    and until then report both estimates as a range. On synthetic data with a plain regression, where the
+    campaign did nothing, following the 20% rule gave +7.2% and keeping the covariate +0.1% when paid
+    traffic rose for another reason, but -0.2% and -6.7% when the campaign bought the traffic.
 - If ads or a teaser may have run before the start date, compare with the week before *those* began. The
   code above uses the week before the campaign, which would already hold the extra traffic.
 - Calendar and weather covariates are safe whatever they show. Never use a treatment flag as a
@@ -252,7 +256,8 @@ Details and recipes: [data_and_covariates.md](references/data_and_covariates.md)
 
 **Traffic or conversion?** Compare the campaign with the week before. If sessions barely moved but
 revenue jumped, the campaign lifted conversion or basket size, and sessions-based covariates are
-safe controls. If sessions jumped too, treat them as suspect.
+safe controls, unless you know the campaign bought some of the traffic: the total hides a small amount, so
+leave paid sessions out. If sessions jumped too, treat them as suspect.
 
 ```python
 week_before = raw.loc[pd.Timestamp(INTERVENTION_START) - pd.Timedelta(days=7):
@@ -325,7 +330,9 @@ result.summary()
 ```
 
 Then rerun with several covariate sets (all, organic only, organic plus calendar, paid and organic
-split). The same direction in every one is evidence; report the range, not the best.
+split). Your answer above holds in every set: a covariate the campaign moved is in none of them, and
+one you decided to keep is in all of them. Vary the others. The same direction in every one is evidence;
+report the range, not the best.
 
 ## Step 5: gates on validation
 

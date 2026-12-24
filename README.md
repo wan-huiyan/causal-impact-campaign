@@ -62,7 +62,9 @@ run reads +2.6% because of the paid traffic alone.
 +2.9%, 95% interval -0.5% to +6.5%.
 
 The check code is taken from `SKILL.md` and run as printed. The rule for leaving a covariate out is
-written in words there, so `run.py` codes it (`apply_covariate_rule`). One script makes both tables:
+written in words there, so `run.py` codes the part that uses numbers (`apply_covariate_rule`: the 10% and 20%
+lines). It does not code the part that needs a person: if you know the campaign bought the traffic, leave paid
+sessions out every time, also in the 8% row, where the 10% line missed most cases. One script makes both tables:
 [`proof/planted-lift/run.py`](proof/planted-lift/run.py), output in
 [`output.txt`](proof/planted-lift/output.txt) and
 [`output-bsts.txt`](proof/planted-lift/output-bsts.txt).
