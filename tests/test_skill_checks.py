@@ -79,6 +79,9 @@ class Checks(unittest.TestCase):
         with self.assertRaisesRegex(AssertionError, "reach the model with a value"):
             self.run_check("masked days", names)
 
+    def test_an_empty_mask_list_says_nothing_was_checked(self):
+        self.assertIn("the mask was not checked", self.run_check("masked days", self.names(MASKED_DAYS=[])))
+
     def test_masked_days_outside_the_data_do_not_pass_quietly(self):
         with self.assertRaisesRegex(AssertionError, "check the dates"):
             self.run_check("masked days", self.names(MASKED_DAYS=["2019-12-25"]))

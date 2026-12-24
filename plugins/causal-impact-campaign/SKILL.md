@@ -57,8 +57,9 @@ merged_skills:
 
 Measure what a campaign, promo or other intervention did to a daily metric when there is no
 randomised control group. Check the data preparation first: a mistake there can create an effect that
-is not there, or hide one that is, and no model, sampler or second method will notice. Then run at
-least two methods, validate, and claim only what the checks support.
+is not there, or hide one that is, and changing the sampler or adding a model that reads the same
+data will not show it. Then run at least two methods, validate, and claim only what the checks
+support.
 
 ## First: the data-preparation checks
 
@@ -114,6 +115,8 @@ if len(MASKED_DAYS):
     filled = data.reindex(masked)["revenue"].notna().sum()
     assert filled == 0, f"{filled} masked days reach the model with a value"
     print("masked days per year:", masked.year.value_counts().sort_index().to_dict())
+else:
+    print("no days listed as dropped: the mask was not checked")
 ```
 
 - Run it on the frame that reaches the model. In your own pipeline, check after its last step.
@@ -140,7 +143,7 @@ for col in COVARIATES:
 ```
 
 - A change of 10% or more needs investigating: run the model with and without that covariate. If
-  removing it raises the effect by more than 20%, it was absorbing the effect. Leave it out.
+  removing it raises the effect by more than 20%, it is likely absorbing the effect. Leave it out.
 - Calendar and weather covariates are safe whatever they show. Never use a treatment flag as a
   covariate.
 - Brand search is driven by the campaign: use category-level search instead. When the campaign is a
@@ -163,7 +166,7 @@ if history.count() < 3 * campaign_days:
 ```
 
 - **Minimum pre-period for BSTS:** at least 100 days with 6 or more covariates, 60 with 2 or 3, and
-  never under 3 times `nseasons`. Too short overfits and reports p=0.000.
+  never under 3 times `nseasons`. Too short a history can overfit and report p=0.000.
 - **Exclusions cover every year.** With two years of history, starting after one Christmas leaves the
   other in. Label them with years.
 - **Teasers and announcements:** end the pre-period before the first one.
@@ -315,7 +318,7 @@ Details, code and the scorecard: [validation.md](references/validation.md). Run 
 any result.
 
 - **`tfcausalimpact`'s `ci.p_value` is one tail and can be exactly 0.** Compare
-  `min(1, 2 * ci.p_value)` with any threshold and report 0 as `p < 1/(N + 1)`
+  `min(1, 2 * ci.p_value)` with any threshold and report 0 as `p < 1/(N + 1)`, `N` = simulations
   ([what the number is](references/methodology_communication.md#the-tfcausalimpact-p-value-is-not-what-you-think)).
 - **Pre-period placebo (calibration):** place fake windows where nothing happened and count how many
   look significant. **A false-positive rate above 10% means do not use that spec's p-values for
