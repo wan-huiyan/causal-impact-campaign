@@ -3,22 +3,21 @@ name: causal-impact-campaign
 version: "2.6.0"
 date: 2026-12-24
 description: |
-  Catches data-preparation mistakes that can create a false campaign effect (masked days turned
-  into zero sales, covariates the campaign itself moved, wrong windows, stale or partial days), then
-  measures the causal impact of a marketing campaign, promo, or intervention on a business metric
-  (revenue, conversions, transactions) using Bayesian structural time series. Use this skill whenever
-  the user mentions "causal impact", "campaign uplift", "promo effect", "incrementality", "did the
-  campaign work", "revenue lift from campaign", "measure uplift", "what was the true effect",
+  Catches data-preparation mistakes that fake a campaign effect (masked days turned into zeros,
+  covariates the campaign moved, wrong windows, stale or partial days), then measures the causal
+  impact of a marketing campaign, promo, or intervention on a business metric (revenue, conversions,
+  transactions) with Bayesian structural time series. Use whenever the user mentions "causal impact",
+  "campaign uplift", "promo effect", "incrementality", "did the campaign work", "revenue lift from
+  campaign", "measure uplift", "what was the true effect",
   "counterfactual analysis", "quasi-experiment", or wants to attribute a metric change to a specific
-  intervention using time series data. Also trigger when working with GA4/BigQuery data and the user
-  asks about measuring the effect of a price change, delivery promo, ad campaign, or any time-bounded
+  intervention using time series data. Also trigger when working with GA4/BigQuery data and asked
+  to measure the effect of a price change, delivery promo, ad campaign, or any time-bounded
   business action. Trigger on questions like "did the promotion actually increase revenue?",
   "how much additional revenue did the campaign generate?", "is the revenue change from the campaign
   or just seasonality?", "estimate the ROI of our marketing intervention", "the p-value is 0.12 —
   did it work?", "is my BSTS result overfit?", "what's the false positive rate of my model?",
   "how do I calibrate my causal impact model?", or "validate my permutation test results".
-  Even if the user only mentions one method, use this skill to ensure robustness through
-  cross-method comparison.
+  Use even if the user names only one method.
   NOT for: A/B test design with randomized control groups, multi-touch attribution modeling,
   time series forecasting (Prophet/ARIMA), media mix modeling, or general analytics dashboards.
 input: |

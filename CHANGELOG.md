@@ -20,6 +20,8 @@ Fixed
   drops missing days.
 - A note for `No module named 'distutils'` when importing `tfcausalimpact` on Python 3.12.
 - The Cursor instructions copied only `SKILL.md`.
+- The skill description was longer than the 1,536 characters Claude Code shows in its skill listing, so
+  the end of the "NOT for" list was cut off. It now fits, with every trigger phrase kept.
 
 ## 2.5.0 (2026-12-23)
 
