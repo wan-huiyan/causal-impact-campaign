@@ -53,8 +53,9 @@ Safe controls for most campaign types:
 - Calendar variables — day-of-week, holidays, payday cycles
 - Weather (if available)
 
-> **Always test with and without suspect covariates.** If removing a covariate increases the
-> effect estimate substantially (>20%), either the campaign moved it and it absorbs the effect, or
+> **If you know the campaign moved a covariate, leave it out, whatever the percentages say.** They only find
+> covariates to ask about. **Always test with and without the other suspect ones.** If removing a covariate raises the
+> effect estimate by more than a fifth of its size (ignore the sign: from -6.7% to -0.2% is a rise), either the campaign moved it and it absorbs the effect, or
 > it moved for another reason and removing it credits the campaign with sales it did not make. The
 > numbers look the same. Leave it out only when you know the campaign moved it. Keep it when you know
 > it moved for another reason. If nobody knows, report both estimates as a range. A contaminated `paid_sessions` covariate can turn a clear effect into
@@ -175,7 +176,7 @@ for col in COVARIATES:
     elif col in EXOGENOUS_COVS:
         safety = "SAFE (exogenous)"
     elif abs(change) < 0.10:
-        safety = "SAFE (<10% change)"
+        safety = "SAFE (<10% change, unless you know the campaign moved it)"
     else:
         safety = f"INVESTIGATE ({change:+.0%} change)"
 
@@ -185,4 +186,5 @@ for col in COVARIATES:
 ```
 
 Drop covariates that are constant in the pre-period, have >50% missing, or that receive
-a `SKIP` recommendation. Test `CAUTION` covariates by running the model with and without them.
+a `SKIP` recommendation. Drop any covariate you know the campaign moved, even one marked `YES`. Test `CAUTION`
+covariates by running the model with and without them, then ask why they moved (see the box above).

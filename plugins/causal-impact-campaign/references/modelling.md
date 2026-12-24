@@ -154,7 +154,10 @@ no arguments. Check the current docs if you need sklearn models.
 
 ### Sensitivity analysis
 
-Run both methods with multiple covariate bundles to check robustness:
+Run both methods with multiple covariate bundles to check robustness.
+
+The covariate decision holds in every set: take a covariate the campaign moved out of all of them, and add one you decided
+to keep to all of them. Vary only the others. Otherwise half the sets undo the decision, and their agreement means nothing.
 
 ```python
 SENSITIVITY_SPECS = {

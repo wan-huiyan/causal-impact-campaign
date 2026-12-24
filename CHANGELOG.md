@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.6.3 (2026-12-24)
+
+Fixed
+- **2.6.2 left the old covariate rule in one file.** `references/interpretation_and_framing.md` still said
+  "remove anything that changed >10% during intervention" as a step to try when p > 0.10. On synthetic data where
+  paid traffic rose for another reason and the campaign did nothing, following it gives a median of +7.2%.
+  It now asks the same question as every other file: why did the covariate move?
+- The 10% and 20% lines could hide a covariate the campaign did move. If you know the campaign moved it, leave it
+  out whatever the percentages say. The 20% line now says it is a fifth of the estimate's size, ignoring its sign.
+- The sensitivity sets put a covariate back after you had left it out. The decision now holds in every set.
+
 ## 2.6.2 (2026-12-24)
 
 Removed
