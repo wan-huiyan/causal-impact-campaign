@@ -1,7 +1,7 @@
 SYNTHETIC DATA. Regression of sales on the covariates and day of week.
 Effect = sales during the campaign against the model's counterfactual. 'Close' means within
 2.5 points of the true lift.
-numpy 2.4.6, pandas 2.2.3.
+numpy 2.5.5, pandas 3.1.2.
 
 main: true lift +10%, paid sessions +25%, 200 datasets
                           median       middle half   lowest  highest   close

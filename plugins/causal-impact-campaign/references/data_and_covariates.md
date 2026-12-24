@@ -31,7 +31,8 @@ The traffic-vs-conversion diagnostic is critical for covariate safety. Compare t
 
 ```python
 # If sessions barely changed but revenue jumped → promo lifted conversion/AOV
-# This means sessions-based covariates are SAFE controls
+# This means sessions-based covariates are SAFE controls, unless you know the campaign bought
+# some of the traffic: the total hides a small amount, so leave paid sessions out
 promo = df[(df['date'] >= INTERVENTION_START) & (df['date'] <= INTERVENTION_END)]
 pre_week = df[(df['date'] >= INTERVENTION_START - pd.Timedelta(days=7)) & (df['date'] < INTERVENTION_START)]
 print(f"Pre-week: revenue={pre_week['revenue'].mean():.0f}, sessions={pre_week['sessions'].mean():.0f}")
@@ -186,5 +187,6 @@ for col in COVARIATES:
 ```
 
 Drop covariates that are constant in the pre-period, have >50% missing, or that receive
-a `SKIP` recommendation. Drop any covariate you know the campaign moved, even one marked `YES`. Test `CAUTION`
+a `SKIP` recommendation. Drop any covariate you know the campaign moved, even one marked `YES`. Sale
+flags are the exception: set them to zero during the campaign and keep them in the history. Test `CAUTION`
 covariates by running the model with and without them, then ask why they moved (see the box above).

@@ -111,9 +111,9 @@ exploratory." See the Claim Framing Guide below.
 
 **Practical workflow:** When p > 0.10, try these in order:
 1. Shorten the pre-period (exclude high-variance events)
-2. Run the combined covariate audit. For each covariate that changed by 10% or more, ask why it moved: leave it out
-   if you know the campaign moved it, keep it if it moved for another reason, report both estimates if nobody knows.
-   Never drop one because the p-value improves
+2. Run the combined covariate audit. Leave out any covariate you know the campaign moved, however little it changed.
+   For each other one that changed by 10% or more, ask why: keep it if it moved for another reason, report both
+   estimates if nobody knows. Never drop one because the p-value improves
 3. Check for redundancy with built-in model components (e.g., nseasons)
 4. THEN add better covariates (intensity curves, weather, interactions)
 

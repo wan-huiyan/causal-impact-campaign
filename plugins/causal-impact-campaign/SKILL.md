@@ -255,7 +255,8 @@ Details and recipes: [data_and_covariates.md](references/data_and_covariates.md)
 
 **Traffic or conversion?** Compare the campaign with the week before. If sessions barely moved but
 revenue jumped, the campaign lifted conversion or basket size, and sessions-based covariates are
-safe controls. If sessions jumped too, treat them as suspect.
+safe controls, unless you know the campaign bought some of the traffic: the total hides a small amount, so
+leave paid sessions out. If sessions jumped too, treat them as suspect.
 
 ```python
 week_before = raw.loc[pd.Timestamp(INTERVENTION_START) - pd.Timedelta(days=7):

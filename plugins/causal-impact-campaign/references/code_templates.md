@@ -208,7 +208,7 @@ result = cp.InterruptedTimeSeries(
     # `data` from prepare_model_data, never the raw `df`: PRE_START to the campaign's end, missing days dropped
     data.assign(t=range(len(data))).loc[PRE_START:INTERVENTION_END].dropna(subset=["revenue"]),
     treatment_time=pd.Timestamp(INTERVENTION_START),
-    formula="revenue ~ 1 + t + organic_sessions + paid_sessions + sin_dow + cos_dow + xmas_intensity + payday_window_flag + kcp_period_flag + holiday_flag",
+    formula="revenue ~ 1 + t + " + " + ".join(COVARIATES),  # the covariates you kept, as in every other run
     model=cp.pymc_models.LinearRegression(
         sample_kwargs={
             "random_seed": 42,
@@ -272,7 +272,8 @@ placebo_rank = (placebo_effects < real_effect).mean()
 ## 6. Sensitivity Analysis
 
 The covariate decision holds in every set: take a covariate the campaign moved out of all of them, and add one you decided
-to keep to all of them. Vary only the others. Otherwise half the sets undo the decision, and their agreement means nothing.
+to keep to all of them. The same goes for anything computed from it, such as `paid_share` from paid sessions. Vary only the
+others. Otherwise half the sets undo the decision, and their agreement means nothing.
 
 ```python
 SENSITIVITY_SPECS = {

@@ -9,7 +9,10 @@ Fixed
   It now asks the same question as every other file: why did the covariate move?
 - The 10% and 20% lines could hide a covariate the campaign did move. If you know the campaign moved it, leave it
   out whatever the percentages say. The 20% line now says it is a fifth of the estimate's size, ignoring its sign.
-- The sensitivity sets put a covariate back after you had left it out. The decision now holds in every set.
+- The sensitivity sets put a covariate back after you had left it out. The decision now holds in every set,
+  and for anything computed from that covariate. The CausalPy samples use your covariate list instead of a fixed one.
+- "Sessions barely moved, so they are safe" missed a small amount of traffic the campaign bought. It now says so.
+- The README says what `run.py` does not code: knowing that the campaign bought the traffic.
 
 ## 2.6.2 (2026-12-24)
 

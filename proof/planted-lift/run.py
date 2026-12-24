@@ -159,7 +159,8 @@ def moved_covariates(names):
 def apply_covariate_rule(data, moved, estimate):
     """SKILL.md, check 3: a covariate that moved 10% or more is run with and without. If removing
     it raises the effect by more than 20%, leave it out. SKILL.md adds a condition that numbers cannot
-    test: only if you know that the campaign moved it. This code always assumes that it did.
+    test: only if you know that the campaign moved it, and then whatever the percentages say. This code
+    applies the 10% and 20% lines only, and assumes that a covariate they pick was moved by the campaign.
     `estimate(data, covariates)` returns the relative effect. Returns (covariates kept, effect with
     all of them, effect with those kept)."""
     with_all = estimate(data, list(COVARIATES))
