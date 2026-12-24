@@ -3,6 +3,7 @@
 **Read this when:** you have many independent fits to run: shuffles, placebo windows or a specification grid.
 
 For permutation shuffles, placebo windows and specification grids: many independent Python runs.
+`proof/rerun/` in the repo runs the blocks below against a local stand-in: kill, rerun, change an input.
 For the basics of Cloud Run Jobs, read Google's
 [cloud-run-basics skill](https://github.com/google/skills/tree/main/skills/cloud/cloud-run-basics).
 This file holds only what that does not: submitting only what is missing, the runner, collecting
@@ -132,7 +133,7 @@ gcloud run jobs create EXPERIMENT_JOB --image "$IMAGE" --region europe-west2 \
   --memory 4Gi --cpu 2 --task-timeout 3600 --max-retries 1 \
   --set-env-vars "GCS_BUCKET=my-bucket"
 
-# Later, after a code change
+# Later, after a change to the code or to a data file the image holds
 gcloud run jobs update EXPERIMENT_JOB --image "$IMAGE" --region europe-west2
 
 # Run. N_MISSING is the length of the plan. `jobs execute` takes --update-env-vars.
