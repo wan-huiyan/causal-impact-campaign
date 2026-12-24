@@ -9,8 +9,8 @@
     {
       "name": "causal-impact-campaign",
       "source": "./plugins/causal-impact-campaign",
-      "description": "Causal impact measurement for marketing campaigns using Bayesian structural time series. Includes permutation validation, placebo calibration, Specification Curve Analysis, a methodology communication guide (tfcausalimpact p-value formula + identification assumptions + 'three tests, three different questions' framing + 'diagnose, don't demote' protocol), and 34 research-backed eval assertions.",
-      "version": "2.5.0"
+      "description": "Catches data-preparation mistakes that can create a false campaign effect (masked days turned into zero sales, covariates the campaign moved, wrong windows, stale or partial days), then measures the causal impact of a marketing campaign, promo or intervention with Bayesian structural time series. Includes permutation validation, placebo calibration, Specification Curve Analysis, a methodology communication guide and 34 research-backed eval assertions.",
+      "version": "2.6.0"
     }
   ]
 }

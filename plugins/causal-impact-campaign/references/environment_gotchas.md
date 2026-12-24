@@ -1,5 +1,13 @@
 # Reference: Environment & Dependency Gotchas
 
+**Read this when:** installing or running the libraries, or when a model run errors.
+
+- **numpy conflict:** tfcausalimpact (numpy<2) and CausalPy (numpy>=2) cannot coexist. Run in separate scripts.
+- **CausalPy macOS:** Requires `cores=1` in sample_kwargs (multiprocessing fork issue).
+- **CausalPy short windows:** the xarray `Dimension(s) 'draw', 'chain' do not exist` error is the v0.4+ `InferenceData` change, not the window length. The three fixes are below.
+- **Weather API:** Open-Meteo, free, no key. Use `curl -sk` for corporate SSL proxies.
+- **Python version:** Always use `python3 -m pip install` to avoid version mismatch.
+
 ## numpy version conflict (tfcausalimpact vs CausalPy)
 
 These two packages **cannot coexist** in the same Python environment:
@@ -56,6 +64,16 @@ For recent days not yet in the archive, backfill from the forecast API:
 `https://api.open-meteo.com/v1/forecast` (same parameters).
 
 **SSL note:** Corporate proxies may block the API. Use `curl -sk` to bypass.
+
+## Python 3.12: `No module named 'distutils'`
+
+In a new Python 3.12 environment, importing `tfcausalimpact` 0.0.19 (with
+`tensorflow-probability` 0.25.0) failed with this error until `setuptools` was installed
+(December 2026):
+
+```bash
+python3 -m pip install setuptools
+```
 
 ## Python version mismatch
 

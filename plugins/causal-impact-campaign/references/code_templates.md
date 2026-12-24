@@ -1,5 +1,7 @@
 # Code Templates for Causal Impact Campaign Analysis
 
+**Read this when:** you want copyable code for loading data, fitting, validating or building the explorer.
+
 ## Table of Contents
 1. [Data Loading (BigQuery + GA4)](#1-data-loading)
 2. [Covariate Engineering](#2-covariate-engineering)
@@ -301,7 +303,7 @@ scorecard = {
 
 ## 8. Findings Template
 
-See the SKILL.md Step 7 for the document structure. The findings markdown should include:
+See [deliverables.md](deliverables.md), Step 7, for the document structure. The findings markdown should include:
 - Executive summary with headline table
 - Data sources and windows
 - Methodology (accessible to non-technical)

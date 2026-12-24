@@ -1,5 +1,7 @@
 # Running many fits on Cloud Run Jobs
 
+**Read this when:** you have many independent fits to run: shuffles, placebo windows or a specification grid.
+
 For permutation shuffles, placebo windows and specification grids: many independent Python runs.
 For the basics of Cloud Run Jobs, read Google's
 [cloud-run-basics skill](https://github.com/google/skills/tree/main/skills/cloud/cloud-run-basics).
@@ -8,8 +10,8 @@ results, the PyMC compiler, the upload trap and the cost sum.
 
 ## 1. Submit only what is missing
 
-Put a data and code version in the result path, count the finished shuffles for each spec, and
-submit the rest. A changed data file, script or config gives a new version, so old results are not
+Put a data and code version in the result path, count the finished shuffles for each spec, price
+the rest and submit only those. A changed data file, script or config gives a new version, so old results are not
 reused by mistake. A spec with 29 of 30 shuffles gets one more task, not zero.
 
 ```python
@@ -36,28 +38,37 @@ def missing_runs(spec_ids, n_shuffles, existing_names, version):
     return [(s, i) for s in spec_ids for i in range(n_shuffles) if (str(s), i) not in done]
 
 
+def run_cost(tasks, seconds, vcpu, gib):
+    """List price in dollars: the formula under "Cost" below. Retries are not counted."""
+    return tasks * max(seconds, 60) * (vcpu * 0.0000216 + gib * 0.0000024)
+
+
 def shuffle_date(candidates, shuffle, seed=42):
     """Fake date number `shuffle`. Stays the same when you later ask for more shuffles."""
     return random.Random(seed).sample(candidates, len(candidates))[shuffle]
 ```
 
 ```python
-# submit.py  (set BUCKET, spec_ids, n_shuffles and config for your run first)
+# submit.py  (set BUCKET, spec_ids, n_shuffles, config and seconds_per_task for your run first)
 import json
 
 from google.cloud import storage
 
-from plan_runs import missing_runs, version_id
+from plan_runs import missing_runs, run_cost, version_id
 
 client = storage.Client()
 version = version_id(["data.csv", "cloud_run_task.py"], config)
 names = [b.name for b in client.list_blobs(BUCKET, prefix=f"results/{version}/")]
 runs = missing_runs(spec_ids, n_shuffles, names, version)
 
-# Show this before spending anything (rate: see "Cost" below)
+# Show the count and the price before spending anything
 print(f"{len(runs)} of {len(spec_ids) * n_shuffles} runs missing, version {version}")
 if not runs:
     raise SystemExit("Nothing to submit")
+# 2 vCPU and 4 GiB are the --cpu and --memory of the job below. seconds_per_task: time one task.
+cost = run_cost(len(runs), seconds_per_task, vcpu=2, gib=4)
+print(f"List price for the {len(runs)} missing runs: ${cost:.2f} "
+      f"({seconds_per_task} s each, no retries)")
 
 client.bucket(BUCKET).blob(f"plans/{version}.json").upload_from_string(json.dumps(runs))
 ```
@@ -194,4 +205,5 @@ cost = tasks x max(seconds, 60) x (vCPU x 0.0000216 + GiB x 0.0000024)
 | 200 | 2 vCPU, 4 GiB | 3 min | $1.90 |
 
 These are sums from list prices, not billed amounts. They leave out the monthly free tier, Cloud
-Build, image storage and Cloud Storage. Time one task first and use your own number.
+Build, image storage and Cloud Storage. Time one task first and use your own number. A task that
+fails and is retried (`--max-retries 1`) is billed again.

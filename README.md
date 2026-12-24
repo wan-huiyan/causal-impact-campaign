@@ -62,7 +62,8 @@ mkdir -p ~/.claude/skills && cp -R /tmp/causal-impact-campaign/plugins/causal-im
 ```
 
 **Cursor** (2.4+): copy `plugins/causal-impact-campaign/SKILL.md` into
-`.cursor/rules/causal-impact-campaign.mdc` with `alwaysApply: true`, or run
+`.cursor/rules/causal-impact-campaign.mdc` with `alwaysApply: true`, and copy the `references/` and
+`scripts/` folders next to it (`SKILL.md` links to both). Or run
 `npx skills add wan-huiyan/causal-impact-campaign --global`.
 
 Then ask: "Did the promo increase revenue?" It also triggers on "causal impact", "campaign uplift",
@@ -70,13 +71,20 @@ Then ask: "Did the promo increase revenue?" It also triggers on "causal impact",
 
 ## Other data-preparation traps the skill checks
 
-These are guidance in the skill. Only the zero-fill trap is demonstrated in this repo.
+Only the zero-fill trap is demonstrated in this repo.
 
 - **A covariate the campaign moved.** Paid sessions, or searches for your brand, rise because of the
   campaign. The model credits them and the effect shrinks.
 - **Sale flags left on during the campaign**, when the campaign is itself a sale.
 - **A seasonal exclusion that covers one year only.** With two years of history, starting after one
   Christmas still leaves the other in.
+- **Stale or partial days.** A feed that stopped early is filled forward as a flat line, and a
+  half-loaded last day looks like a drop.
+
+[SKILL.md](plugins/causal-impact-campaign/SKILL.md) opens with code you run before any model. It
+stops on masked days that carry a value and on stale or partial days, and prints how far each
+covariate moved and how many days each year of the mask covers. Judging those two, and switching off
+sale flags, is up to you.
 
 ## Used an earlier version?
 
@@ -86,8 +94,8 @@ template zero-filled). Details in the [CHANGELOG](CHANGELOG.md).
 ## The rest of the analysis
 
 After the data checks, the skill guides two methods (`tfcausalimpact` and CausalPy), placebo and
-permutation tests, a specification grid and an honest write-up: see
-[SKILL.md](plugins/causal-impact-campaign/SKILL.md). Many fits can run on
+permutation tests, a specification grid and an honest write-up: see the
+[references](plugins/causal-impact-campaign/references), one for each step. Many fits can run on
 [Cloud Run Jobs](plugins/causal-impact-campaign/references/cloud_run.md). Related:
 the data file check in
 [observational-analysis-rigor](https://github.com/wan-huiyan/observational-analysis-rigor) compares external data files with their

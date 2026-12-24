@@ -1,5 +1,20 @@
 # References
 
+**Read this when:** you need the source behind a threshold or a claim.
+
+Key citations: Brodersen et al. (2015), Scott & Varian (2014), Abadie et al. (2010, 2015, 2021),
+Eggers et al. (2024), Makowski et al. (2019), Gelman & Yao (2021), Gils et al. (2022),
+Athey & Imbens (2017), Linden (2018), Peduzzi et al. (1996), Afyouni et al. (2019).
+
+**Methodology Communication (added v2.3.0):** Gelman, Meng & Stern (1996), Robins, van der Vaart
+& Ventura (2000), Bayarri & Berger (2000), Phipson & Smyth (2010), Fisher (1935),
+Imbens & Rubin (2015), Simonsohn, Simmons & Nelson (2020), Steegen, Tuerlinckx, Gelman &
+Vanpaemel (2016), Gelman & Loken (2013), Gelman & Carlin (2014), Blei, Kucukelbir & McAuliffe
+(2017), Hyndman & Athanasopoulos (2021).
+
+**Inconclusive results, equivalence & cross-checks (added v2.4.0):** Altman & Bland (1995),
+Lakens (2017), Cumming (2014), Wagner et al. (2002), Young (2019).
+
 ## Core BSTS / CausalImpact
 
 - [Brodersen et al., 2015] Brodersen, K.H., Gallusser, F., Koehler, J., Remy, N., Scott, S.L. "Inferring causal impact using Bayesian structural time-series models." *Annals of Applied Statistics*, 9(1), 247-274. DOI: 10.1214/14-AOAS788

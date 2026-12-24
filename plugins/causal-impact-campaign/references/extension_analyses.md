@@ -1,5 +1,18 @@
 # Step 6b: Extension Analyses
 
+**Read this when:** the primary analysis is done and you want to know which lever the campaign pulled, whether the
+effect lasted, or whether a further data source would help (Step 6b).
+
+Key extensions after the primary analysis:
+- **Effect decomposition:** Run CausalImpact on conversion_rate, aov, transactions separately to identify which lever the campaign pulled
+- **Channel split:** Separate paid_revenue vs organic_revenue to detect site-wide vs channel-specific effects
+- **Post-promo persistence:** Compare during-promo vs after-promo daily effects (persistence_ratio)
+- **Weather covariate:** Open-Meteo API for temperature/precipitation (orthogonal exogenous signal, ~2-5% CI tightening)
+- **Prophet cross-validation:** Independent model family for high-stakes claims
+- **Contaminated exogenous metrics:** Brand search is endogenous; use category-level Trends instead. Sale flags must be zeroed during treatment window
+- **Sale auto-detection:** Coupon ratio bidirectional signal with MAD z-score
+- **Tiered covariates:** Default (5 base) → Enhanced (+Trends) → Full (+sale signals), each permutation-validated
+
 After the primary analysis, run these extensions to deepen the insight.
 
 ## Effect Decomposition
@@ -25,7 +38,7 @@ stakeholders [Muehlemann et al., 2023; Ruberg, 2021].
 **Caution with flat priors:** Gelman & Yao [2021] warn that Pr(effect > 0) can overstate certainty
 when priors are flat/uninformative. CausalImpact uses spike-and-slab priors (regularizing), making
 this metric more defensible than it would be under flat priors. Still, always derive probability
-ranges from systematic sensitivity reruns, not cherry-picked specs (see Pitfall 10).
+ranges from systematic sensitivity reruns, not cherry-picked specs (see Pitfall 10 in [pitfalls.md](pitfalls.md)).
 
 This is often the most valuable insight for the client — it informs future offer design.
 

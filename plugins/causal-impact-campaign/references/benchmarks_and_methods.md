@@ -1,5 +1,14 @@
 # Reference: Benchmarks, Method Selection, and Sensitivity
 
+**Read this when:** you are choosing covariates, methods or a pre-period start date (Steps 3 to 5).
+
+- **Covariate benchmarks:** organic_sessions is usually the safest control; paid_sessions requires a contamination check
+- **Short campaigns:** RDiT is the lead method for <7 day campaigns; also show conformal CIs
+- **Pre-period sensitivity:** test a post-Christmas start (Jan 6) against the full history
+- **Masking vs truncating:** check that masked days reach the model as missing; always verify temporal scope
+- **Leave-one-out:** More covariates is not always better; test by dropping each one
+- **Many fits:** [cloud_run.md](cloud_run.md) runs them on Cloud Run Jobs
+
 ## Covariate Correlation Benchmarks
 
 What one daily retail series looked like. Always compute correlations on your own data.
